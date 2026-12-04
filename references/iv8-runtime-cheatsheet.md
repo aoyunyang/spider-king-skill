@@ -10,9 +10,11 @@ Use this reference after `references/embedded-browser-runtime-playbook.md` has a
 - Choose the right load path
 - Script bytes and charset
 - Time control
+- Event loop order
 - Keep network local
 - Patch the smallest faithful surface
 - Probe before you patch
+- WASM and workers
 - Fast decision cues
 - Evidence to keep
 - Common traps
@@ -27,6 +29,7 @@ Best-fit uses:
 - probe chains where `navigator`, `document.cookie`, timers, or request hooks change the output
 - local egress capture where `netLog` reveals the decisive URL, body, headers, or outbound `Cookie`
 - narrow host-surface gaps such as `canvas`, WebGL, layout, or `Function.prototype.toString`
+- trusted input, WASM instantiate, or Worker gaps that still return one Python artifact
 
 Use it only when the result can be handed back to Python.
 
@@ -60,15 +63,23 @@ profile may be useful as a comparison fixture, but it is not a valid runtime
 input unless the final collector is explicitly classified as snapshot-driven
 and the capture scope is reported.
 
+`environment` may hold arrays for host probe lists.
+`config` accepts scalars only.
+Do not pin the dump to a Chrome major unless the collector is snapshot-driven and the capture host is reported.
+
 Useful `iv8` primitives from the tutorial:
 
 - `JSContext(environment=..., config=..., time_mode=...)`
 - `__iv8__.page.load(snapshot)`
 - `document.documentElement.innerHTML = ...`
 - `__iv8__.eventLoop.sleep/advance/drain`
+- `__iv8__.eventLoop.drainMicrotasks`
+- `__iv8__.input.dispatchMouseEvent` / `dispatchPointerEvent`
 - `ctx.add_resource(...)`
+- `ctx.expose(...)`
 - `__iv8__.netLog.entries`
 - `__iv8__.wrapNative(fn, name)`
+- `vdebugger;` / `vconsole`
 - `with_devtools(..., watch_apis=[...])`
 
 ## Isolate and thread affinity
@@ -141,10 +152,21 @@ Preferred flow:
 Useful moves:
 
 - `sleep(ms)` to flush queued work (logical=instant, system=wall)
-- `drain()` when time should not advance further
+- `drainMicrotasks()` first, then `drain()` if macrotasks remain
 - `advance(total, step)` when frame-sized progression matters
 - a short `sleep`/`drain` is enough when mint already exists; do not wait a seconds-long anti-debug `setInterval`
-- stub exact `Function` bodies such as `debugger;`, `while (true) {}`, and `while(!![])` as no-ops; never `includes("debugger")`
+- stub exact target `Function` bodies such as `debugger;`, `while (true) {}`, and `while(!![])` as no-ops; never `includes("debugger")`. That anti-debug strip is not your pause tool; iv8 disables `debugger;` and you pause with `vdebugger;`
+
+## Event loop order
+
+`drain()` is not a spec-order flush. This host can run timers before microtasks.
+
+Order:
+
+1. `drainMicrotasks()`
+2. `drain()` only if macrotasks still remain
+
+If a Promise or `queueMicrotask` writer must run before a timer, do not call `drain()` first.
 
 ## Keep network local
 
@@ -162,6 +184,9 @@ If the egress `Cookie` header differs from `document.cookie` or a client-managed
 
 Do not let `iv8` quietly own live business HTTP.
 
+`expose` pauses V8 and holds the GIL. Do not perform live HTTP inside a JS-to-Python callback.
+Fetch in Python first, then inject the resource table or `add_resource`.
+
 ## Patch the smallest faithful surface
 
 Reach for these in order:
@@ -170,6 +195,9 @@ Reach for these in order:
 2. narrow property adapters with `Object.defineProperty`
 3. native-looking shims with `__iv8__.wrapNative(...)`
 4. targeted probes or wrappers on the exact host surface
+
+After `wrapNative`, hide the host object from page JS. `typeof __iv8__` is `undefined`; there is no separate `hookNative`.
+`isTrusted` is true only for `__iv8__.input.dispatchMouseEvent` or `dispatchPointerEvent`. Script `dispatchEvent` is always untrusted.
 
 Common examples from the tutorial that generalize well:
 
@@ -210,6 +238,16 @@ Treat these as evidence surfaces, not default instrumentation:
 
 If cookie, storage, script tags, or resource maps barely change the output, suspect native-surface gaps before replaying more bootstrap.
 
+`debugger;` is disabled. Use `vdebugger;` to pause; the DevTools pause frame is inserted, and the real line is in Call Stack.
+`vconsole` and `watch_apis` are evidence surfaces, not default production instrumentation.
+
+## WASM and workers
+
+This host is Chromium-grade V8, not a full browser network stack.
+
+- `WebAssembly.instantiateStreaming` is unavailable because `Response.body` is empty. Use `arrayBuffer()` then `WebAssembly.instantiate`.
+- Workers have no `blob:` URLs. Keep worker work in Python or a same-origin resource table.
+
 ## Fast decision cues
 
 Use `page.load` when local output changes after lifecycle or resource execution.
@@ -225,6 +263,14 @@ Use `netLog.entries` when the runtime already emits the real wrapped request.
 Use `add_resource` when the runtime needs a local response to continue but Python should still own the real HTTP.
 
 Use `watch_apis` or `Proxy` when you still do not know which host surface is decisive.
+
+Use `drainMicrotasks()` before `drain()` when microtasks must precede timers.
+
+Use `__iv8__.input.dispatch*` when `isTrusted` matters.
+
+Use `arrayBuffer` plus `instantiate` when WASM streaming APIs are missing.
+
+Do not HTTP inside `expose`.
 
 Use `iv8` only until one decisive artifact is stable enough for Python replay.
 
@@ -271,3 +317,10 @@ Record these artifacts:
 - running `JSContext` / `page.load` on a `ThreadPoolExecutor` worker thread
 - treating a mint-shaped cookie from an incomplete Node `document`/`cookie` host as live; native-looking `document`/`screen`/`createElement` can change the artifact
 - waiting a seconds-long anti-debug interval after mint already exists
+- calling `drain()` and assuming microtasks ran first
+- using `debugger;` to pause instead of `vdebugger;`
+- leaving `__iv8__` visible after `wrapNative`
+- treating script `dispatchEvent` as a trusted click
+- performing live HTTP inside `expose`
+- relying on `instantiateStreaming` or Worker `blob:` URLs
+- stuffing arrays into `config` or pinning an unproven Chrome major into `environment`

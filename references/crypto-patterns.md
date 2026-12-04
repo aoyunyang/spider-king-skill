@@ -12,6 +12,7 @@ Use this file when signatures, encryption, or helper outputs look suspicious.
 - [Host-function and instanceof digest branches](#host-function-and-instanceof-digest-branches)
 - [Named digest with inner eval keeps the helper](#named-digest-with-inner-eval-keeps-the-helper)
 - [JS to Python bitwidth traps](#js-to-python-bitwidth-traps)
+- [WASM immediates and engine oracles](#wasm-immediates-and-engine-oracles)
 - [TEA family fingerprints](#tea-family-fingerprints)
 - [Key-in-bytecode recovery](#key-in-bytecode-recovery)
 - [RSA ciphertext encoding is part of the contract](#rsa-ciphertext-encoding-is-part-of-the-contract)
@@ -45,6 +46,7 @@ Use this file when signatures, encryption, or helper outputs look suspicious.
 - `tea`
 - `xtea`
 - `xxtea`
+- `whirlpool`
 
 ## Fast recognition checklist
 
@@ -107,6 +109,8 @@ Working method:
 
 Do not promote one challenge's constants into a global "modded SM3" recipe. Preserve the checklist and the parity method, not the one-off IV table.
 
+If a local SM3 misses a published vector such as `abc`, the empty string, or 64 `a` bytes, treat that miss as a port bug in padding or message expansion before calling the algorithm modified. The expansion term `rotl(W[j-13], 7) ^ W[j-6]` is part of GB/T 32905-2016, not evidence of a site fork.
+
 ## Host-function and instanceof digest branches
 
 Use this when a named digest matches neither textbook output nor a local eval of the same file.
@@ -154,6 +158,7 @@ These are recurring port failures when a JS digest is moved into Python:
 - `~x & z` with a bounded positive `z` usually needs no special case beyond a final `& 0xFFFFFFFF`
 - per-byte masks such as `& 0xfe` must apply to every emitted byte, not only the first code unit; even and odd ASCII digits then collide, so same-clock digest equality is packing evidence, not interchangeable pages
 - mask-before-shift order matters; preserve `sum & mask` versus `(sum >>> 0) & mask` exactly as the page does
+- a TEA/XTEA sum += DELTA accumulator may stay an unmasked JS Number; do not apply the uint32 habit there until a fixed vector proves truncation
 
 Minimum port self-check:
 
@@ -161,6 +166,31 @@ Minimum port self-check:
 2. browser or Node-branch digest
 3. Python digest
 4. at least one intermediate word or masked byte string when the final hex still disagrees
+
+
+## Page-index template collision
+
+Use this when page 1 is accepted and a later page on the same route family returns the same reject text.
+
+Two plaintext joins can be identical at index 1. `constant + page` and `page + constant`, or a salt joined with the page versus the page joined with a fixed suffix, are the same string when the page value is `1`. Page 1 cannot choose the template.
+
+Freeze the join only after page 2, or another non-1 index, makes the two templates diverge. Do not retune the cipher between those two pages. A shared reject string on both pages is a pacing or identity problem until a previously accepted page still returns 200; see `references/verifier-error-localization-playbook.md`.
+
+## WASM immediates and engine oracles
+
+Use this when a small WASM module exports encrypt/decrypt, a Python port roundtrips, and wasmtime or `WebAssembly.instantiate` still disagrees.
+
+`i32.const` immediates are signed LEB128, not little-endian u16. `41 a9 01` is 169, not 425. `41 db 00` is 91, not 219. Opcode `0x70` is `i32.rem_u`; `0x71` is `i32.and`.
+
+A Python encrypt/decrypt that inverts itself is not the engine. The oracle is wasmtime or `WebAssembly.instantiate` on the dumped module bytes, compared to a frozen plaintext. Ciphertext may be one byte longer than plaintext when the first byte is a random `k` the server recovers from the ciphertext.
+
+`WebAssembly.Instance.exports.encrypt` is often non-configurable. `defineProperty` failure is not proof the export was unused. Assignment and `Proxy` replacement fail the same way. Read plaintext from WASM memory, or call the export with its real pointer-and-length convention. Do not replace the export. Dump `WebAssembly.Module` bytes or wrap the Instance constructor / export getter.
+
+jsdom and Node `WebAssembly` are a different realm from the page. Host-import tables can differ there, so ciphertext from that realm is not the site oracle. Use that host only to read how plaintext is joined.
+
+Keep the dump as evidence. Python may port the recovered immediates and operator after the engine matches; the dump is not collector runtime.
+
+The secret-free fixture is `references/experience-fixtures/wasm-engine-oracle-matrix.json`.
 
 ## TEA family fingerprints
 
@@ -186,8 +216,11 @@ Working method:
 1. freeze two adjacent ciphertext blocks from one run
 2. overlap their ALU sequences and keep the repeated constants
 3. match both the inner mix and the key-index expression
-4. port the named variant with `& 0xFFFFFFFF` after every add
-5. only then recover key material (`Key-in-bytecode recovery`)
+4. port word state with `& 0xFFFFFFFF` after every add that JS would force into uint32
+5. prove whether `sum` itself truncates; some JS TEA/XTEA variants add `DELTA` as an unmasked Number. Masking `sum` then misses the live ciphertext even when the mix is correct
+6. only then recover key material (`Key-in-bytecode recovery`)
+
+If the cipher lives inside an obfuscated VM, locate it by the public delta/mix and freeze plaintext templates plus version-cached key or offset params. Do not translate the interpreter first.
 
 Do not promote one target's round count, padding character, or export name into a global TEA recipe.
 
@@ -200,7 +233,7 @@ This is common when a VM embeds key words in the current bytecode. Treat that ke
 Method:
 
 1. freeze the algorithm and name the unique key-mixing operation (for XTEA: `sum + key[idx]`)
-2. list values the algorithm can produce without the plaintext (for XTEA: `sum = (i * delta) & 0xFFFFFFFF` for `i = 0..32`)
+2. list values the algorithm can produce without the plaintext (for XTEA: `sum = i * delta`, then apply the live truncation rule proved above)
 3. record operands of that mixing op only; do not dump every add
 4. vote the other operand and drop the delta itself
 5. if slot order is unknown and the permutation space is tiny (XTEA: `4! = 24`), brute the order
@@ -259,6 +292,11 @@ Treat the primitive name and the wire representation as separate claims.
 - Record the SM2 curve, public-key prefix and point encoding, user-id input when signing, ciphertext component order, and final hex/Base64 framing.
 - For SM4, freeze mode, key bytes, IV, padding, plaintext encoding, and output alphabet. `ECB` versus `CBC`, zero padding versus PKCS#7, and text keys versus decoded key bytes are independent dimensions.
 - Require one published known-answer vector for the primitive and one captured envelope vector for the application-specific framing.
+- Password or identity SM2 public-key distribution can be a different route than envelope SM2 public-key distribution. Encrypting the password with the envelope pub is a dual-writer miss.
+- A skip-intercept flag can select `{authKey:{sm2,sm4,secureCode}}` instead of a generic `{encrypt1,encrypt2}` envelope. Those are different classes, not aliases.
+- The page may prepend uncompressed-point `04` to a library ciphertext that omitted it. Cross-oracle: encrypt with library A, decrypt with library B using the **page decrypt strip rule**. Do not freeze one library prefix as doctrine.
+- A short hex HTTP 200 is often SM4 of a short JSON plus an SM3 trailer, not a grant ticket. Decrypt with the session SM4 key/IV before classifying.
+
 
 ### ECDSA and ECDH
 
@@ -283,6 +321,9 @@ When a payload combines symmetric encryption with RSA, SM2, ECDH, or another key
 7. final JSON, protobuf, hex, Base64, or custom-alphabet envelope
 8. pre-AEAD XOR mask and trailing suffix, verified only after open succeeds
 9. whether the same helper is reused with a different frame on another path
+10. whether a skip-intercept flag selects a different envelope class than the encrypt path
+11. whether two key-distribution endpoints mint different public keys for password versus envelope
+
 
 Keep keys and captured ciphertext task-local. Promote only the layout and verification method.
 
@@ -299,6 +340,8 @@ Keep keys and captured ciphertext task-local. Promote only the layout and verifi
 - jumping to a patched digest because unsalted `md5(caller)` missed a constant-pool suffix
 - treating wasm-bindgen `document.body` as hashed DOM state when the import is only an existence check
 - recomputing an accepted bundle or version hash from current file bytes when the client actually uses an embedded compatibility id
+- treating an obfuscated Web Worker that calls a named digest (`encSync`, whirlpool-js, sha, md5) as a custom hash before the named export matches a frozen preimage
+- keeping the worker bundle in the collector after the search is prefix-plus-nonce POW
 - standard library digest used because the name matched, while IV, round constants, or compress masks were rewritten
 - Python ROTL or uint32 truncation that only fails on some pages or some `j` values
 - RSA ciphertext encoded with the wrong alphabet or case after a correct encrypt step
@@ -315,10 +358,19 @@ Keep keys and captured ciphertext task-local. Promote only the layout and verifi
 - porting Huffman/XOR to chase gold-token equality after live replay already accepted the public writer
 - treating a named AES/MD5 helper as a textbook port when two nearby plaintexts share a long unchanged ciphertext prefix
 - treating a named AES helper as AES-128 because a longer token is 16-aligned while a short vector is 8 bytes
+- encrypting a password with the envelope SM2 pub, or wrapping a skip-path `{authKey:...}` as `{encrypt1,encrypt2}`
+- treating short hex HTTP 200 as a ticket before SM4-open plus SM3-trailer check
+- freezing one SM2 library `04` prefix after the page decrypt strips or prepends a different prefix
+
 - treating a Node miss of a named AES helper as patched AES when a navigator/location catch-path reorders DES key slices
 - treating named AES/GCM open success as plaintext while a XOR mask or trailing suffix still remains
 - assuming one GCM/AEAD helper has one wire frame across request and response paths
 - treating WASM memory bytes as a raw AES key without a packed/bitsliced unpack and half-equality check
+- treating a Python WASM encrypt/decrypt self-roundtrip as the engine while `i32.const` was decoded as little-endian u16
+- naming opcode `0x70` as `and`/`shr` instead of `i32.rem_u`
+- wrapping non-configurable WASM exports with `defineProperty`, assignment, or `Proxy`, then treating the failure as proof the export was unused and skipping `WebAssembly.Module` bytes
+- treating jsdom or Node ciphertext as the site oracle when host-import tables differ across `WebAssembly` realms
+- freezing a plaintext join from page 1 when another join is identical at index 1 and diverges on a later page
 - treating a local Node or iv8 miss as a patched compress function when a page-owned helper or instanceof gate was never stubbed
 - evaling a harvested digest file in Node or iv8 and treating that output as the browser oracle
 - averaging a missing-helper fallback branch with the browser-selected IV or shift table

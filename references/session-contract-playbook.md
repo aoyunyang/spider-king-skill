@@ -37,6 +37,7 @@ Keep the session chain on one baseline; do not splice cookies, storage, or clien
 7. expose required session inputs in the collector instead of hiding them inside a browser profile
 8. separate list or detail collection from submit-account requirements when the wire shows they diverge
 9. when durable cookies are reused, re-validate the active business identity before scraping
+10. if a sibling still returns business data after the claimed gating cookie or token is deleted, it is not the risk-control oracle; prove the checked route with that negative control
 
 ## Layer checklist
 
@@ -61,6 +62,10 @@ A home page that loads is not proof that every required layer matches the task.
 - exporting cookies after login but before business-context validation
 - sharing one session across concurrent context switches
 - merging sibling-host or product-face cookie jars before proving they are replay-equivalent
+- using a sibling that still returns data after the gating token is deleted as the risk-control acceptance oracle
+- leaving a response-side seed tuple unconsumed and treating the next stale reject as a signer miss
+- treating anonymous, bootstrap, or token-mint `200` as admission for the target business POST
+- calling skip-complete or a reused output file a live collection of the current session
 
 
 
@@ -103,8 +108,6 @@ When a verifier also consumes a fingerprint/device companion on the same mid:
 - do not rebind old companion plaintext onto a new mid as the main strategy
 - keep Init -> companion emit -> behavior sidecar -> Verify on one continuous chain
 - delayed verify after long host-debug loops often surfaces as stale/timeline rejects, not packer failure
-- align companion counters (
-um / n1-class) with token builders when the contract requires it
+- align companion counters (sum / n1-class) with token builders when the contract requires it
 
-Read 
-eferences/device-trust-sidecar-playbook.md.
+Read `references/device-trust-sidecar-playbook.md`.

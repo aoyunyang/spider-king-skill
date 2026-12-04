@@ -103,6 +103,8 @@ For the generic "do not jump layers" rule across the whole skill, also read `ref
 ## High-value runtime moves
 
 - Before escalating to a heavier host such as `iv8`, test whether a pinned local JS engine plus a patched VM context and the original site bundle already yield the decisive artifact.
+- If local output sits outside the live length band or diverges in prefix while a thin DOM stub is in play, stop adding fake DOM. Compare length band and prefix first; that miss is host-surface evidence and the next honest move is a closer host such as `iv8`, not more stubs.
+- Escalate to `iv8` rather than more Node stubs when the remaining gap is Chromium-grade native, timer, or parser behavior, trusted input via host `input.dispatch*`, or WASM `instantiate` after `arrayBuffer`. iv8 is still not a substitute for real rendering, gestures, or live HTTP.
 - Use `page.load`-style offline bootstrap when lifecycle events, inline scripts, or XHR hooks matter.
 - Use plain DOM insertion only when you need parsing without script execution.
 - Prefer DOM or script insertion over blocking `vm` evaluation when timers, microtasks, or self-issued XHR or fetch calls must fire.
@@ -121,6 +123,7 @@ For the generic "do not jump layers" rule across the whole skill, also read `ref
 - Watch API probes before broad patching so you know whether the missing surface is identity, enumeration, timing, cookie state, or a native-looking function boundary.
 - If cookie, storage, scripts, or resource maps barely move the artifact, stop replaying more bootstrap and trace which native surfaces are actually probed.
 - Treat `canvas`, WebGL, `getComputedStyle`, layout metrics, and native descriptor identity as first-class host surfaces; bridge them with narrow local adapters or stubs before escalating to broader emulation.
+- If an opcode prefix already matches the live browser but the payload or server still fails, stop interpreter dumps. Compare document lifecycle, box model, canvas, and WebGL; that remainder is host fidelity, not missing bytecode.
 - Read local net-log style artifacts when the runtime can show the final URL, body, headers, outbound `Cookie`, or other wrapper-mutated request fields after bootstrap.
 - If `document.cookie` or the session jar looks correct yet replay still fails, prefer the outbound `Cookie` header seen at request egress over stored-state guesses.
 
@@ -148,6 +151,8 @@ For the generic "do not jump layers" rule across the whole skill, also read `ref
 - downloading linked bootstrap assets out of band with a different session, origin, or header profile than the entry chain
 - treating a business-response challenge tuple as proof you found the wrong endpoint when the same route may simply need local refresh and retry
 - treating failure under Node, jsdom, or a thin shim as proof the VM cannot run in a closer local engine or embedded host
+- stacking more fake DOM after a systematic length-band or prefix miss; that gap is host fidelity, not a missing element
+- treating opcode-prefix alignment as host-fidelity proof while navigation timing, layout, canvas, or WebGL still diverge
 - insisting on full async bootstrap replay when the runtime only needs one already-issued cookie, storage value, or token to proceed
 - assuming you need full deobfuscation or a heavier host before testing whether a thin DOM runtime already yields the decisive cookie header for same-URL replay
 - discarding a recovered redirect or navigation target because later runtime notices still appear after the decisive artifact has already been emitted
@@ -155,6 +160,7 @@ For the generic "do not jump layers" rule across the whole skill, also read `ref
 - leaving the one fresh success chain to keep patching the host before the smallest live replay path is proven
 - replaying cookies, storage, scripts, and resource maps forever when the real gap is a null or fake native surface such as `canvas`, WebGL, or layout APIs
 - letting the runtime issue real business HTTP when only local mutation evidence was needed
+- using Chrome DevTools RPC, page-driving, or a live browser tab as the collector refresh path; the host may emit sensor, PoW, or cookies, but Python owns live HTTP
 - patching dozens of globals before checking which API probe actually branched
 - mistaking a much shorter verifier sidecar for a bad answer instead of a host-fidelity gap
 - treating reduced exceptions, successful load, or a plausible cookie or token shape as success before the real request replays
@@ -174,3 +180,7 @@ The final collector should read like:
 Not:
 
 `Python orchestrates a hidden browser replacement`
+
+Not:
+
+`Python drives Chrome RPC and calls that protocol`

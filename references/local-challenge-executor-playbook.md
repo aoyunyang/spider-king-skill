@@ -7,7 +7,10 @@ Use this playbook when challenge HTML or challenge JS must run locally to emit a
 - [Route here when](#route-here-when)
 - [Core idea](#core-idea)
 - [Material classes](#material-classes)
+- [Worker range-split POW](#worker-range-split-pow)
 - [Visual-oracle geometry](#visual-oracle-geometry)
+- [Light-overlay notch](#light-overlay-notch)
+- [Layer split](#layer-split)
 - [Contract](#contract)
 - [Minimal host requirements](#minimal-host-requirements)
 - [Document lifecycle contract](#document-lifecycle-contract)
@@ -59,13 +62,73 @@ A collector that still extracts per-session key words is browser-free and `snaps
 
 Cheap prefix-plus-nonce hash puzzles are `algorithm-portable`. Visual oracles are not protocol state; do not merge them into the signer just because they share a challenge page.
 
+## Worker range-split POW
+
+Use this when the page spins Web Workers (or a tight loop) only to search a numeric range for a named-digest prefix, then POSTs that integer with echoed issue fields.
+
+Recognition:
+
+- an empty or init POST issues `{uuid,c,r,t}` or an equivalent round tuple
+- workers receive `start|end|secret|prefix` (or a close sibling) and `postMessage` the first matching integer
+- several workers shard the same search; N workers are not N algorithms
+- the worker bundle is obfuscated but still calls a named digest (`encSync`, whirlpool-js, sha, md5)
+- an empty ajax `beforeSend` sits next to the worker and adds no wire slot
+
+Rules:
+
+1. Tag the answer `algorithm-portable`. Rewrite the search in Python. Do not keep `Worker`, page-driving, or the obfuscated bundle in the collector.
+2. Freeze four facts from the worker message and the named export before paging: hash family, preimage concat, prefix or slice, inclusive search bounds.
+3. A named digest inside an obfuscated worker is still that digest. Prove it on a frozen preimage before inventing a custom compress.
+4. Echo every issued binder the consume POST actually sent (`uuid`, `t`, and siblings) even if the worker never reads them.
+5. One issue, one search, one consume, serial pages. Leftover workers from a previous round can POST a prefix-valid answer onto a new uuid and 403. See `references/challenge-state-envelope-playbook.md`.
+6. Wrong-integer consume is this-round reject, not session death. Retry on a newly issued tuple.
+
+Stops when the worker reads canvas, UA, DOM, or other host surfaces, or when the named digest misses the frozen vector.
+
+Fixed-vector self-check: a captured `(secret, answer, prefix)` matches locally, and `answer=0` does not.
+
 ## Visual-oracle geometry
 
 When a box `[x1, y1, x2, y2]` is the visual answer, the drag origin is box `x1` (left edge), not the center `(x1+x2)/2`. Center origin shifts right by half the gap width and overshoots.
 
-OCR or a captcha-platform call is a **diagnostic** for that oracle. It is never collector runtime, never a delivery dependency, and never a reason to keep page-driving. A compact-replay may submit a placeholder click to prove the envelope; that is not an auto-solver.
+OCR or a captcha-platform call is a **diagnostic** for that geometry oracle. It is never collector runtime, never a delivery dependency, and never a reason to keep page-driving. A compact-replay may submit a placeholder click to prove the envelope; that is not an auto-solver.
+
+A remote captcha-platform HTTP client stays banned on every delivery path.
+
+Stops when the issued image bytes themselves are the verify answer string rather than a gap/click/slide geometry. That family is local visual decode in `references/response-decode-playbook.md`: Python still owns HTTP, the helper only maps issued bytes to text, and remote platform clients remain forbidden.
 
 A structurally valid envelope with a semantic reject means the signer or packer passed and the separate oracle did not. Do not call that a protocol failure. A compact-replay that submits a default or placeholder click to prove envelope and encryption is protocol replay, not an auto-solver. Leave the visual answer unsolved until the platform semantic bit flips to accepted.
+
+Widget logical width is not CSS width. A canvas or puzzle image can be 300 CSS pixels wide while the protocol geometry uses a different logical width. Scale with `parseInt(px) * logicalWidth / imageWidth` and keep the result as a float. Do not round before bind.
+
+When check and login both carry the point, the bind is exact `JSON.stringify` of that object. Check ciphertext is typically AES of `JSON.stringify({x, y})`; the login field concatenates a server token with that **same JSON**. Decrypt the accepted check ciphertext and reuse the recovered JSON. Do not re-serialize a solver-rounded `x`.
+
+Filter edge false peaks before choosing `px`. A geometry reject after structure already passed is not a collect miss.
+
+### Light-overlay notch
+
+A puzzle notch may be a light overlay rather than a dark cutout. A confident dark-edge peak can sit tens of pixels away from the coordinate a live verify accepted. Keep that dark peak as a negative control.
+
+Lock a geometry self-test to a coordinate a live verify accepted. A self-test that only reproduces the dark-edge peak freezes the wrong coordinate system.
+
+Skip a peak when its rank margin does not clear the distant rival, or when its edge score does not clear the accept floor and no second peak clears that floor. Submitting that peak is a geometry miss, not a recovered answer.
+
+Interior brightness contrast may break a tie. It does not replace the rank. An accepted coordinate can have a negative contrast gap against its rival.
+
+
+
+## Layer split
+
+Keep these surfaces separate even when they share one challenge page:
+
+| Layer | Owns | Failure look |
+|---|---|---|
+| signer / collect blob | ciphertext, framing, version-cached params | structure or collect reject |
+| visual oracle | gap, click, or trajectory answer | geometry reject after structure already passed |
+| POW | named digest search | work-factor reject |
+| session once | issued sess/round token | second verify on the same token is round poison |
+
+Do not reopen collect reverse because a geometry or rate-limit code fired. Do not retry verify on a one-shot sess; mint a fresh round. Interactive and silent modes may share the signer and differ only in answer type.
 
 A same-round captured plaintext replay through the local encryptor isolates the shell from the oracle. If that replay is accepted and a regenerated visual answer is rejected, do not reopen the cipher.
 
@@ -132,6 +195,8 @@ If Python or the helper evaluates challenge JS into an already-complete document
 Immediate fire after eval usually misses the listener. Mutating collected fields after the fact is not the mint path.
 
 Host-scalar parity does not replace this latch. Report the delivery honestly: browser-free is allowed; a host that still runs official scripts is not runtime-free.
+
+Clock homology is part of this latch. `Date`, `performance.now()`, `timeOrigin`, and navigation timing must describe the same document. A frozen captured `loadEventEnd=0` (or other complete-navigation zeros) while scripts are still running is an impossible timeline and will enter encrypted telemetry.
 
 
 ## Stateful signer driver
@@ -288,14 +353,26 @@ If multiple executor hosts can run the challenge scripts, choose the formal one 
 - forgetting original-URL echo fields on replay when evidence shows them
 - calling a helper-extracted per-session key a pure Python constant
 - using visual-box center as drag origin instead of `x1`
-- shipping OCR or a captcha-platform client inside the collector runtime
+- treating CSS/display width as the protocol logical width
+- rounding scaled `x` before JSON.stringify bind
+- re-encoding a solver point after check already accepted a different JSON
+- ignoring an accepted check ciphertext as the login bind source
+- treating an edge false peak as the gap
+
+- shipping a remote captcha-platform client, or using OCR as collector runtime for a geometry oracle
+- running the page's Web Workers in the collector, or hunting a signer because a worker exists
+- dropping echoed issue binders because the worker never read them
+- treating issued-text captcha bytes as a geometry oracle instead of routing local visual decode to `references/response-decode-playbook.md`
 - folding a visual answer or trajectory oracle into the signer
+- reversing collect because a geometry or rate-limit code fired
+- retrying verify on a one-shot sess instead of minting a fresh round
 - treating a legal envelope plus semantic reject as proof that the signer is still wrong
 - labeling a placeholder-answer compact-replay as an auto-solver
 - reopening AES, RSA, or PoW after a same-round captured-plaintext replay already passed
 - binding manual coordinates to a newly issued challenge image
 - issuing a new challenge image in the helper and skipping verify because the visual oracle looked weak
 - firing `load` or `DOMContentLoaded` immediately after injecting a script into an already-complete document
+- replaying frozen navigation-timing captures as the live clock
 - treating host-scalar parity as mint proof
 - mutating collected objects instead of completing the collector-then-event contract
 - calling a host that still runs official scripts runtime-free

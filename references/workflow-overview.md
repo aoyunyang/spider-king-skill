@@ -2,7 +2,7 @@
 
 Use this file as the shortest end-to-end map for a pure-web reverse job. APK, native app, and mini-program primary reverse are out of scope for Spider King.
 
-Phase numbers here match the Universal Reverse Loop in `SKILL.md`. Cross-cutting rules are not extra phases.
+Phase numbers here match the Universal Reverse Loop in `SKILL.md`. Cross-cutting rules are not extra phases. The entry keeps the Phase 0-2 decisions. This file has one Phase 3, one Phase 4, and one Phase 5.
 
 ## Contents
 
@@ -58,6 +58,10 @@ Before touching code, classify the target:
 - clean-baseline-first vs trace-first vs decode-first vs transcript-first
 - JSVMP or heavy obfuscation vs normal packed bundle
 
+
+Also, before broad hooks, distinguish decoy from real endpoint, transport from application gate, visible param from wrapper rewrite, bootstrap from data API, a single request from a stateful transcript, and HTML placeholder zeros from list-XHR data, dummy HTTP siblings from WebSocket or text channels, chrome-devtools HTTP logs from WebSocket frames, and non-JSON WebSocket prefix frames from business JSON.
+Identify plain JSON, GraphQL, WebSocket, protobuf, binary envelope, encrypted response, glyph mapping, CSS-in-HTML sprite or offset glyphs, JSVMP, or host-bound runtime early. Prefer protobuf `serializeBinary` / wasm `encode` over opcodes; capture binary as hex, not UTF-8 dumps.
+Choose the smallest next proof, not the largest bundle dump.
 ## Phase 1: Prove the real request
 
 - capture the request that returns useful data
@@ -83,18 +87,27 @@ Treat each moving part separately:
 
 When business replay fails against a browser success packet, recover the request contract with `references/session-contract-playbook.md` before deepening signer work. Keep one baseline pure (`references/env-diff-playbook.md`).
 
+
+Entry field catalog, used only when a moving part is still unnamed:
+
+- Classify every changing part: timestamp, nonce, signed query or body, rotating header or cookie, wrapper field, operation name, cursor, bootstrap artifact, decode key, glyph map, session secret, profile baseline, sparse delta, counter, heartbeat, elapsed-time dependency, media key, page exception, account state, or host semantic.
+- Also classify helper lifetime, VM/context identity, module instances, closures, caches, queues, lazy initialization, and call-order markers when the same local runtime serves more than one request or step. Explicit counter or cookie replay does not prove continuity.
+- For an export or signed open-platform API, bucket fields into business, static app, server-issued, and per-request dynamic classes before designing regeneration. Independently label source class (`fixed` / `plaintext` / `local-algorithm` / `server-issued` / `risk-interactive`) and ownership class (`python-owned` / `host-owned` / `server-owned`). Never treat source as ownership.
+- Prove cookie provenance and distinguish server-issued artifacts from locally minted filler. Page text about session participation is a hypothesis until wire behavior confirms it. When login is only the first gate, validate tenant, role, and data-range with a final identity reread before export. See `references/multi-context-session-playbook.md`. Keep the stored jar separate from the authoritative outbound Cookie header. On a host:port origin, jar set(domain=host) can drop Cookie; send the explicit header.
 ## Phase 3: Locate the canonical mutation point
 
 Trace in this order:
 
-1. transport wrappers, interceptors, fetch/XHR/Ajax, worker, or message boundaries
+1. transport wrappers, interceptors, `beforeSend`, fetch, Ajax, XHR, worker, or message boundaries; freeze the wire: an empty `beforeSend` IIFE is not a signer
 2. bootstrap scripts and inline payloads
 3. exposed helpers and returned child objects
-4. WASM exports or inner serializer/packer/signer/decoder primitives
+4. WASM exports or inner serializer, packer, signer, or decoder primitives
 5. server-returned challenges and response-side refresh fields
 6. frame serializers, protobuf parsers, handshake transcripts, and key schedules
 
 The canonical mutation point is where the wire-shaped payload actually changes, not where business code creates a placeholder.
+
+When a named digest or named AES/GCM/WASM export is present, prove it on fixed inputs and freeze frame, packed-key layout, and inner-field PRNG before trusting a standard library. Prefer environment-selected digest constants and the browser branch over UI or function names; route to `references/crypto-patterns.md`. When ALU traces show `0x9E3779B9` or a VM packs 4-character little-endian blocks, route to the same file.
 
 ## Phase 4: Rebuild offline
 
@@ -105,30 +118,28 @@ Choose the cheapest valid path:
 3. Python plus tiny WASM helper
 4. Python plus local bootstrap executor
 
-Climb one rung at a time and record why the lighter rung failed before escalating.
-Use `references/escalation-ladder-playbook.md` when the next move is debatable.
-Inside a rung, patch only the `first_divergence` minimal unit (`references/reproducible-evidence-playbook.md`).
-When stage counts differ from the browser path, apply the multi-stage settle rule below before algorithm rewrites.
-
 For verifier-gated or challenge-bootstrap targets, do not widen host patching or runtime-removal work until one fresh single-page live replay succeeds on one session chain.
 When the same business route first returns a machine challenge and then succeeds after local refresh, keep that fail -> refresh -> success loop on the same session chain and prove it before searching for alternate endpoints.
 When captured target code, HTML, or runtime blobs are volatile, generate temporary local runners from the fresh cache instead of overwriting stable scaffolding by default.
 
+- Multi-surface verifier rejects after mint-shaped tokens: ablate morph/state-chain first, fill day-card + kill-switches K1-K8, and treat gold-similarity as false progress (`references/verifier-morph-and-state-chain-playbook.md`).
+- Same-family solved skeleton present: migrate host/path/state-chain first (`references/case-reuse-playbook.md`); do not reopen a behavior-wall mainline.
+- Climb one rung at a time: fixed-input parity, narrow boundary observation, pure local reproduction, narrow host bootstrap, then evidence-backed host-surface patching. When stage counts differ from the browser path, follow the multi-stage settle rule in `references/workflow-overview.md` before algorithm rewrites. Inside a rung, patch only the `first_divergence` minimal unit from `references/reproducible-evidence-playbook.md`, and revalidate evidence freshness on continuation.
+- For recorded-runtime divergence, validate the replay comparator before trusting its prefix; if monitored inputs match but output differs, trace one consumed field with `references/runtime-differential-proof-playbook.md`. This is conditional local proof, not a mandatory VM audit or live gate.
+- For repeated helper calls, run the minimal continuity matrix in `references/runtime-state-continuity-playbook.md` before adding browser APIs: one persistent world, one fresh world, and one explicit-state ablation with other inputs held constant where possible. HTTP calendar/session remint is not that matrix; route it to session-contract / challenge-state-envelope.
+- Before escalating, record the last proved artifact, exact blind spot, why the next rung is smallest, and how browser-free delivery remains intact.
+- Read `references/escalation-ladder-playbook.md` before widening runtime, patch surface, or transport profile.
+- When transport evidence proves that the closest maintained backend cannot express the admitted browser profile, read `references/native-transport-profile-playbook.md` before building a route-local native adapter.
+- When an opaque staged artifact still depends on captured runtime inputs, read `references/opaque-runtime-profile-playbook.md`; preserve one atomic run, port stage by stage, and distinguish algorithmic generation from snapshot-driven generation or pool replay. Nondeterministic feeds (`Math.random` / `Date.now` / canvas / audio) are session-bound; never run a new-session script against an old feed.
+- Preserve exact serialization, field slot, framing, JSONP callback, delimiter, compression, cipher, and decode order.
+- When porting JS digests to Python, validate uint32 truncation, `ROTL` edge cases, and per-byte packing masks on a frozen preimage before live replay.
+- For string-table-heavy bundles, begin with the non-executing `references/profiles/static-ast/index.md` detector and conservative rewrite, then recover the decoder offline with a two-pass rewrite before deep beautify work; see `references/obfuscation-guide.md` and `references/offline-inline-deob-playbook.md`.
+- Regenerate request-shaped artifacts inside the request loop when page, keyword, body, referer, timestamp, or session state can change them.
+- If persistent-world and fresh-world behavior differ, keep the narrow local helper alive for the proved sequence and record initialization, lifetime, reset, timeout, cleanup, and runtime version; if the persistent world self-invalidates after the first encrypt, isolate or port that encrypt instead of paging with the burned instance; do not treat a per-call subprocess as a neutral implementation detail.
+
 ## Phase 5: Deliver
 
-This phase is `SKILL.md` Phase 5 (**Prove repeatability and scale**) plus delivery packaging. There is no separate phase number beyond Phase 5.
-
-### Prove repeatability
-
-- helper outputs match fixed test vectors
-- local helper load success, fewer exceptions, or browser-shaped artifacts are not counted as success unless the real request replays repeatedly
-- verifier-gated targets keep working after you remove broad hooks
-- page 1 replays at least twice when live replay is authorized
-- single-page live replay is proven before pagination scaling or runtime shrink work
-- pagination or cursor works when promised
-- known exceptions are encoded narrowly
-- bootstrap-heavy targets keep one session chain intact unless cross-session reuse is explicitly proven
-- unfinished work names a primary failure surface (`references/failure-surface-taxonomy.md`) instead of implying collector completion
+This is the only Phase 5 procedure.
 
 ### Delivery packaging
 
@@ -138,6 +149,32 @@ This phase is `SKILL.md` Phase 5 (**Prove repeatability and scale**) plus delive
 - clear notes about headers, cookies, residual risk, and browser-free status
 - when the family is likely to recur, preserve 5 to 15 minimal verifiable facts via `references/minimal-verifiable-facts-playbook.md`
 
+### Prove repeatability
+
+- Verify helpers and decoders against fixed-input or fixed-payload vectors.
+- Prove one fresh single-page replay on one session chain before scaling or shrinking runtimes.
+- Require repeated live replay at least two to three times (verifier gates: 10-20 when claiming stability on hard-gate metric); helper load success or mint-shaped tokens are not acceptance.
+- For verifier-gated flows with fingerprint/device companions, read `references/device-trust-sidecar-playbook.md` and name delivery level L0-L3; local SDK runtime patching is `references/local-sdk-env-patch-playbook.md`.
+- For verifier-gated flows, prove required sidecars, same-world shared-state, one protocol profile, actual request timing, final verifier semantics, and the first downstream consumer on one complete round. Keep the hard order above; record an ablation matrix and a local error-semantic map before scaling retries.
+- For verifier-gated flows, prove positive-sample hygiene: clean success samples outrank contaminated automation failures. Environment risk (exit IP, automation marks, consecutive failures) is a separate failure surface from track quality; classify with `references/failure-surface-taxonomy.md` and isolate layers with `references/positive-sample-ablation-playbook.md` when local replay disagrees with a clean success sample.
+- Prove the next page or cursor, route pivots, refresh behavior, field completeness, and relevant permission boundaries.
+- For async exports, prove create with a pre-create task-id snapshot plus condition match, isolate the polled task, and block persistence when downloaded columns are thinner than requested fields; see `references/async-export-job-playbook.md`.
+- Save raw samples early and fail loudly on unexpected response shapes.
+
+### Implementation contract detail
+
+- Keep one runnable entry plus the proved helper until a second proved concern exists. Only then split client, settings, bootstrap, headers and cookies, sign, envelope, decode, extraction, storage, or tests. Do not add config or concurrency the current gate does not require.
+- Bind one task project before writing and keep dynamic evidence under `js_reverse_cache/tasks/<task-id>/`; do not use OS temp, Desktop drop folders, the skill directory, or hidden browser profiles as primary storage.
+- Keep stable scaffolding separate from volatile captures and generated runtime blobs.
+- Catalog server-issued and locally computed state separately.
+- Keep bootstrap-heavy acquisition and replay on one session chain until reuse is proven.
+- Keep one baseline pure across UA/Client-Hints, cookies/storage, fingerprint surfaces, and transport/exit; see `references/env-diff-playbook.md`. Distinguish a Chrome page-world replica from a local DOM host. Score host-fidelity L0-L4 (native count / sequence LCS / value feed / protocol param-set / eval sha256). device-trust L0-L3 and smoke L1-L4 are different scales; name the scale with every level. Canvas or navigator JS shims cannot be probe-counted. Do not feed foreign fingerprint caches into the run path (`references/environment-patch-playbook.md`).
+- Treat wire egress as authoritative when it differs from intermediate getters, callbacks, or cookie jars.
+- Test transport admission separately when traffic dies before application semantics.
+- Keep deterministic proof mode separate from live-generation mode.
+- Keep every final helper self-contained and free of runtime-backed predecessor imports.
+- When a final helper is stateful, make its lifecycle explicit and test both continuity and intentional reset; Python still owns live HTTP and the helper must not become a browser substitute.
+- Reuse existing solved helpers only through `references/case-reuse-playbook.md`: match by exact scope or multiple independent signals, run fixed vectors first, and never promote copied secrets or historical notes as current proof.
 ## Multi-stage settle rule
 
 Cross-cutting rule for Phase 2-5. Not a separate phase number.

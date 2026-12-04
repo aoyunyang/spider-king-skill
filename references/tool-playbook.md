@@ -75,7 +75,7 @@ Roles may hand evidence to one another; they are not choose-once routes. For a f
 - `take_snapshot`: inspect page structure fast
 - `wait_for`: wait on target text while triggering filters, search, or pagination
 - `list_network_requests` and `get_network_request`: HTTP document/XHR/fetch/script inventory only; this family does not list WebSocket frames. Empty XHR plus filled DOM after HTML zeros still needs a WebSocket constructor hook or `js-reverse` `get_websocket_messages`. Do not parse protobuf from a UTF-8-saved body that contains `U+FFFD`
-- `take_screenshot`: capture evidence for hidden panels, captcha gates, or lazy regions
+- `take_screenshot`: capture evidence for hidden panels, captcha gates, or lazy regions. Omit `filePath` when the model must see the pixels; `filePath` writes to disk and does not attach the image. If a file is required, read those pixels in a later step.
 
 Use browser DevTools when DOM state matters. Use `js-reverse` when JavaScript runtime, request initiators, or hooks matter. If DP/initiator work is already required, `js-reverse` may collect the clean baseline and the debugger-trace on one host; do not launch `chrome-devtools` as a second browser.
 
@@ -181,7 +181,7 @@ For `js-reverse`:
 
 ### Retained-state exception
 
-Use `RETAINED_EXCEPTION` when cleanup would destroy the only live session chain, one-time verifier round, in-memory key, manual verification result, or another artifact that is not yet reproducible.
+Use `RETAINED_EXCEPTION` when cleanup would destroy the only live session chain, one-time verifier round, issued captcha image, in-memory key, manual verification result, or another artifact that is not yet reproducible.
 
 - preserve the state and record why it cannot be rebuilt yet
 - do not invoke the retained tool family while another family owns `TARGET_ACTIVE`
@@ -272,7 +272,7 @@ Rules:
 - `evaluate_script`: inspect `document.cookie`, storage values, bootstrap globals, or runtime helper outputs
 - `evaluate_script(mainWorld=true)`: inspect page-owned globals such as webpack caches, SDK objects, or exposed bootstrap helpers
 - if a console or isolated-world probe misses a page-owned wrapper, constructor, or global, repeat the proof in the page-owned world before discarding that path
-- `navigate_page(initScript=...)`: patch or observe a narrow pre-load boundary during the Chrome phase when the installed Chrome tool exposes it; if JSVMP XHR is silent and `Navigator.prototype.webdriver` is configurable, delete it here before opening Camoufox
+- `navigate_page(initScript=...)`: patch or observe a narrow pre-load boundary during the Chrome phase when the installed Chrome tool exposes it; if JSVMP XHR is silent and `Navigator.prototype.webdriver` is configurable, delete it here before opening Camoufox. initScript cannot plant a login Cookie header on the first document request; that header must already be on request one. See `references/cookie-provenance-playbook.md`.
 - `save_script_source`: preserve suspicious bundles for offline diffing when environment mismatch remains unclear
 
 ## Embedded runtime routing
@@ -280,7 +280,7 @@ Rules:
 - If the target needs `navigator`, `screen`, `location`, DOM lifecycle, timers, `document.cookie`, or XHR wrapper semantics without true interaction, route to `references/embedded-browser-runtime-playbook.md`.
 - If the runtime exposes a synchronous getter after init or self-issues the decisive XHR or fetch payload, route to `references/challenge-artifact-harvest-playbook.md` before brute-force DOM patching.
 - Use a local embedded runtime such as `iv8` to run offline page bootstrap, advance logical time, observe API probe chains, or inspect local net-log style mutations.
-- If `iv8` is the chosen runtime, then read `references/iv8-runtime-cheatsheet.md` for concrete recipes on `page.load` versus DOM insertion, logical time control, resource injection, `netLog`, and `wrapNative`.
+- If `iv8` is the chosen runtime, then read `references/iv8-runtime-cheatsheet.md` for concrete recipes on `page.load` versus DOM insertion, `drainMicrotasks` then `drain`, resource injection, `netLog`, `wrapNative`, trusted `input.dispatch*`, and keeping HTTP out of `expose`.
 - Extract explicit artifacts back to Python: cookie string, final URL, wrapped body, token, or decoded payload.
 - Do not let the runtime own live HTTP or turn into a stealth browser dependency when a narrower local helper would do.
 
@@ -301,7 +301,7 @@ Rules:
 - managed profile started but no debuggable endpoint is available: keep ENV blocked and do not invent attach-mode evidence
 - passive wire-store is empty or offline: fall back to browser network capture or user-supplied HAR rather than assuming traffic exists
 - packet capture suggests transport failure before application semantics: route to `references/transport-pre-gate-playbook.md`; do not treat coarse PCAP success as signer recovery
-- one browser family fails to start because the other already holds the user-data directory: keep a single `TARGET_ACTIVE` family for wire evidence, mark the blocked family in the capability snapshot, record `debugger_attach_gap` if attach or relaunch fails after park, do not launch a second browser to satisfy ceremony, and continue static recovery offline with saved sources plus local Node or Python. Parking the last Chrome page on `about:blank` is not a profile release when `close_page` refuses the last tab; stay on that Chrome owner for `initScript` or page-world public-boundary capture, then finish in a local runtime
+- one browser family fails to start because the other already holds the user-data directory: keep a single `TARGET_ACTIVE` family for wire evidence, mark the blocked family in the capability snapshot, record `debugger_attach_gap` if attach or relaunch fails after park, do not launch a second browser to satisfy ceremony, and continue static recovery offline with saved sources plus local Node or Python. Parking the last Chrome page on `about:blank` is not a profile release when `close_page` refuses the last tab; stay on that Chrome owner for `initScript` or page-world public-boundary capture, then finish in a local runtime. chrome-devtools and js-reverse can share one chrome-profile; a profile lock is not permission to launch a second Chrome. If that host still holds a unique issued captcha or verifier round, mark `RETAINED_EXCEPTION` instead of destroying it for a family switch
 - saved JS from an evaluate-style file export looks quoted or escaped end to end: decode the JSON string before analysis
 - a named national or textbook digest still mismatches fixed samples: route to `references/crypto-patterns.md` and diff IV, constants, packing, and compress masks instead of trusting the algorithm name
 

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "kind": "wasm-engine-oracle-matrix",
+  "scope": "one wasm export, one immediate stream, one engine oracle",
+  "immediates": [
+    {
+      "opcodeHex": "41",
+      "bytesHex": "a901",
+      "signedLeb128": 169,
+      "leU16": 425
+    },
+    {
+      "opcodeHex": "41",
+      "bytesHex": "db00",
+      "signedLeb128": 91,
+      "leU16": 219
+    }
+  ],
+  "operator": {
+    "opcodeHex": "70",
+    "name": "i32.rem_u",
+    "confusedName": "i32.and"
+  },
+  "engineSample": {
+    "lhsSignedLeb128": 169,
+    "rhsSignedLeb128": 91,
+    "remU": 78,
+    "and": 9
+  },
+  "rows": [
+    {
+      "profile": "le-u16-immediates-self-roundtrip",
+      "immediateEncoding": "le-u16",
+      "operatorName": "i32.and",
+      "selfRoundtrip": true,
+      "engineMatch": false,
+      "oracle": false
+    },
+    {
+      "profile": "leb128-engine-oracle",
+      "immediateEncoding": "signed-leb128",
+      "operatorName": "i32.rem_u",
+      "selfRoundtrip": true,
+      "engineMatch": true,
+      "oracle": true
+    }
+  ],
+  "negativeControl": {
+    "mutation": "decode i32.const immediates as little-endian u16 and accept a Python encrypt/decrypt self-roundtrip as the engine",
+    "expected": "engineMatch=false and oracle=false"
+  },
+  "scopeBoundary": {
+    "routeLocal": true,
+    "stopsWhen": [
+      "the recovered immediates already match signed LEB128 and the engine export",
+      "the module has no i32.const immediates or no numeric operator at 0x70",
+      "the mismatch is a host import or memory layout issue rather than immediate encoding",
+      "the public export I/O is already wire-shaped and does not need a Python port"
+    ]
+  }
+}

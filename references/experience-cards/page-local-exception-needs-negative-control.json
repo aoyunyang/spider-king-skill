@@ -84,6 +84,12 @@
       "observedAt": "2026-09-01",
       "artifactSha256": "b0b5d4e14303a21bdfb533104f01b886d87d36f8d2442a4042cd06821e92bc05",
       "independent": true
+    },
+    {
+      "jobFingerprint": "ffcfcdadfbe1c5b35d150dad62ef6a1f9370d892d02e255ff1f44b1cb9d1c5bc",
+      "observedAt": "2026-09-11",
+      "artifactSha256": "0870858c0f13330d1eea256fdfe830b05091cf97539993d3c50573fe979f0756",
+      "independent": true
     }
   ],
   "fixture": {
@@ -107,7 +113,7 @@
     "fallback": "if the one-variable control does not flip the typed oracle, stop treating this as a page-local exception and open the next family"
   },
   "validation": {
-    "lastVerifiedAt": "2026-09-01",
+    "lastVerifiedAt": "2026-09-11",
     "command": "python scripts/experience_fixture_check.py references/experience-fixtures/page-local-exception-matrix.json"
   }
 }

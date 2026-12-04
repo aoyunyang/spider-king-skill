@@ -416,6 +416,174 @@ def evaluate_server_clock_observed_writer(root: dict[str, Any]) -> dict[str, Any
     }
 
 
+def _parse_hex_bytes(value: Any, label: str) -> bytes:
+    text_value = _require_text(value, label).casefold()
+    if len(text_value) % 2 != 0 or any(character not in "0123456789abcdef" for character in text_value):
+        raise FixtureError(f"{label} must be even-length lowercase hex")
+    return bytes.fromhex(text_value)
+
+
+def _parse_opcode(value: Any, label: str) -> int:
+    raw = _require_text(value, label).casefold()
+    if len(raw) != 2 or any(character not in "0123456789abcdef" for character in raw):
+        raise FixtureError(f"{label} must be a two-digit hex opcode")
+    return int(raw, 16)
+
+
+def _decode_sleb128_i32(data: bytes, label: str) -> int:
+    if not data:
+        raise FixtureError(f"{label} must contain signed LEB128 bytes")
+    result = 0
+    shift = 0
+    consumed = 0
+    for byte in data:
+        result |= (byte & 0x7F) << shift
+        consumed += 1
+        shift += 7
+        if (byte & 0x80) == 0:
+            if shift < 32 and (byte & 0x40):
+                result |= -1 << shift
+            result &= 0xFFFFFFFF
+            if result >= 0x80000000:
+                result -= 0x100000000
+            if consumed != len(data):
+                raise FixtureError(f"{label} has trailing bytes after signed LEB128")
+            return result
+        if shift >= 32:
+            raise FixtureError(f"{label} exceeds i32 signed LEB128")
+    raise FixtureError(f"{label} is an unterminated signed LEB128")
+
+
+def _decode_le_u16(data: bytes, label: str) -> int:
+    if len(data) != 2:
+        raise FixtureError(f"{label} little-endian u16 needs exactly two bytes")
+    return int.from_bytes(data, "little")
+
+
+def _u32(value: int) -> int:
+    return value & 0xFFFFFFFF
+
+
+def evaluate_wasm_engine_oracle(root: dict[str, Any]) -> dict[str, Any]:
+    immediates = root.get("immediates")
+    if not isinstance(immediates, list) or len(immediates) < 2:
+        raise FixtureError("fixture.immediates must contain at least two immediates")
+
+    decoded: list[dict[str, Any]] = []
+    for index, item in enumerate(immediates):
+        typed = _require_dict(item, f"immediates[{index}]")
+        if _parse_opcode(typed.get("opcodeHex"), f"immediates[{index}].opcodeHex") != 0x41:
+            raise FixtureError(f"immediates[{index}].opcodeHex must be i32.const 0x41")
+        raw = _parse_hex_bytes(typed.get("bytesHex"), f"immediates[{index}].bytesHex")
+        signed = typed.get("signedLeb128")
+        le_u16 = typed.get("leU16")
+        if not isinstance(signed, int) or isinstance(signed, bool):
+            raise FixtureError(f"immediates[{index}].signedLeb128 must be an integer")
+        if not isinstance(le_u16, int) or isinstance(le_u16, bool):
+            raise FixtureError(f"immediates[{index}].leU16 must be an integer")
+        actual_signed = _decode_sleb128_i32(raw, f"immediates[{index}].bytesHex")
+        actual_le = _decode_le_u16(raw, f"immediates[{index}].bytesHex")
+        if signed != actual_signed:
+            raise FixtureError(f"immediates[{index}].signedLeb128 does not match signed LEB128")
+        if le_u16 != actual_le:
+            raise FixtureError(f"immediates[{index}].leU16 does not match little-endian u16")
+        if signed == le_u16:
+            raise FixtureError("signed LEB128 and le-u16 must disagree for this fixture family")
+        decoded.append({"signedLeb128": signed, "leU16": le_u16})
+
+    operator = _require_dict(root.get("operator"), "operator")
+    if _parse_opcode(operator.get("opcodeHex"), "operator.opcodeHex") != 0x70:
+        raise FixtureError("operator.opcodeHex must be i32.rem_u 0x70")
+    if _require_text(operator.get("name"), "operator.name") != "i32.rem_u":
+        raise FixtureError("operator.name must be i32.rem_u")
+    if _require_text(operator.get("confusedName"), "operator.confusedName") != "i32.and":
+        raise FixtureError("operator.confusedName must be i32.and")
+
+    sample = _require_dict(root.get("engineSample"), "engineSample")
+    lhs = decoded[0]["signedLeb128"]
+    rhs = decoded[1]["signedLeb128"]
+    if sample.get("lhsSignedLeb128") != lhs or sample.get("rhsSignedLeb128") != rhs:
+        raise FixtureError("engineSample operands must follow the signed LEB128 immediates")
+    rem_u = _u32(lhs) % _u32(rhs)
+    bitwise_and = _u32(lhs) & _u32(rhs)
+    if sample.get("remU") != rem_u:
+        raise FixtureError("engineSample.remU does not match i32.rem_u")
+    if sample.get("and") != bitwise_and:
+        raise FixtureError("engineSample.and does not match i32.and")
+    if rem_u == bitwise_and:
+        raise FixtureError("i32.rem_u and i32.and must disagree on the engine sample")
+
+    rows = root.get("rows")
+    if not isinstance(rows, list) or len(rows) < 2:
+        raise FixtureError("fixture.rows must contain at least two rows")
+    by_profile: dict[str, dict[str, Any]] = {}
+    for index, row in enumerate(rows):
+        typed = _require_dict(row, f"rows[{index}]")
+        profile = _require_text(typed.get("profile"), f"rows[{index}].profile")
+        if profile in by_profile:
+            raise FixtureError(f"duplicate profile: {profile}")
+        encoding = _require_text(typed.get("immediateEncoding"), f"rows[{index}].immediateEncoding")
+        if encoding not in {"le-u16", "signed-leb128"}:
+            raise FixtureError(f"rows[{index}].immediateEncoding must be le-u16 or signed-leb128")
+        operator_name = _require_text(typed.get("operatorName"), f"rows[{index}].operatorName")
+        self_roundtrip = _require_bool(typed.get("selfRoundtrip"), f"rows[{index}].selfRoundtrip")
+        engine_match = _require_bool(typed.get("engineMatch"), f"rows[{index}].engineMatch")
+        oracle = _require_bool(typed.get("oracle"), f"rows[{index}].oracle")
+        expected_engine = encoding == "signed-leb128" and operator_name == "i32.rem_u"
+        if engine_match is not expected_engine:
+            raise FixtureError(
+                f"rows[{index}] engineMatch must follow signed-leb128 immediates and i32.rem_u"
+            )
+        if oracle is not engine_match:
+            raise FixtureError(
+                f"rows[{index}] oracle must follow engineMatch, not selfRoundtrip"
+            )
+        if oracle and not self_roundtrip:
+            raise FixtureError(f"rows[{index}] cannot pass the oracle without a roundtrip")
+        by_profile[profile] = typed
+
+    try:
+        wrong = by_profile["le-u16-immediates-self-roundtrip"]
+        right = by_profile["leb128-engine-oracle"]
+    except KeyError as exc:
+        raise FixtureError(
+            "le-u16-immediates-self-roundtrip and leb128-engine-oracle rows are required"
+        ) from exc
+
+    if (
+        wrong.get("immediateEncoding") != "le-u16"
+        or wrong.get("selfRoundtrip") is not True
+        or wrong.get("engineMatch") is not False
+        or wrong.get("oracle") is not False
+    ):
+        raise FixtureError(
+            "le-u16-immediates-self-roundtrip must self-roundtrip and fail the engine oracle"
+        )
+    if (
+        right.get("immediateEncoding") != "signed-leb128"
+        or right.get("operatorName") != "i32.rem_u"
+        or right.get("selfRoundtrip") is not True
+        or right.get("engineMatch") is not True
+        or right.get("oracle") is not True
+    ):
+        raise FixtureError(
+            "leb128-engine-oracle must use signed-leb128 and i32.rem_u and pass the engine oracle"
+        )
+
+    _scope_boundary(root)
+    return {
+        "ok": True,
+        "positiveOracle": True,
+        "negativeControl": True,
+        "signedLeb128": True,
+        "leU16Rejected": True,
+        "remU": True,
+        "engineMatch": True,
+        "selfRoundtripInsufficient": True,
+        "routeLocal": True,
+    }
+
+
 def evaluate(document: Any) -> dict[str, Any]:
     root = _require_dict(document, "fixture")
     kind = root.get("kind")
@@ -429,6 +597,8 @@ def evaluate(document: Any) -> dict[str, Any]:
         return evaluate_signer_egress_stub(root)
     if kind == "server-clock-observed-writer-matrix":
         return evaluate_server_clock_observed_writer(root)
+    if kind == "wasm-engine-oracle-matrix":
+        return evaluate_wasm_engine_oracle(root)
     raise FixtureError("unsupported fixture.kind")
 
 
@@ -530,6 +700,37 @@ def _server_clock_self_test_fixture() -> dict[str, Any]:
                 "profile": "ajax-success-clock-inject",
                 "injectsObservedWriter": True,
                 "requestClockBound": True,
+                "oracle": True,
+            },
+        ],
+        "scopeBoundary": {"routeLocal": True, "stopsWhen": ["one", "two"]},
+    }
+
+
+def _wasm_engine_oracle_self_test_fixture() -> dict[str, Any]:
+    return {
+        "kind": "wasm-engine-oracle-matrix",
+        "immediates": [
+            {"opcodeHex": "41", "bytesHex": "a901", "signedLeb128": 169, "leU16": 425},
+            {"opcodeHex": "41", "bytesHex": "db00", "signedLeb128": 91, "leU16": 219},
+        ],
+        "operator": {"opcodeHex": "70", "name": "i32.rem_u", "confusedName": "i32.and"},
+        "engineSample": {"lhsSignedLeb128": 169, "rhsSignedLeb128": 91, "remU": 78, "and": 9},
+        "rows": [
+            {
+                "profile": "le-u16-immediates-self-roundtrip",
+                "immediateEncoding": "le-u16",
+                "operatorName": "i32.and",
+                "selfRoundtrip": True,
+                "engineMatch": False,
+                "oracle": False,
+            },
+            {
+                "profile": "leb128-engine-oracle",
+                "immediateEncoding": "signed-leb128",
+                "operatorName": "i32.rem_u",
+                "selfRoundtrip": True,
+                "engineMatch": True,
                 "oracle": True,
             },
         ],
@@ -667,6 +868,33 @@ def self_test() -> None:
         pass
     else:
         raise RuntimeError("request clock bound without observed writer was accepted")
+    wasm = _wasm_engine_oracle_self_test_fixture()
+    wasm_result = evaluate(wasm)
+    if (
+        not wasm_result["signedLeb128"]
+        or not wasm_result["leU16Rejected"]
+        or not wasm_result["remU"]
+        or not wasm_result["engineMatch"]
+        or not wasm_result["selfRoundtripInsufficient"]
+    ):
+        raise RuntimeError("wasm engine-oracle oracles failed")
+    broken_wasm = json.loads(json.dumps(wasm))
+    broken_wasm["rows"][0]["oracle"] = True
+    try:
+        evaluate(broken_wasm)
+    except FixtureError:
+        pass
+    else:
+        raise RuntimeError("LE-u16 self-roundtrip oracle was accepted")
+    wrong_immediate = json.loads(json.dumps(wasm))
+    wrong_immediate["immediates"][0]["signedLeb128"] = 425
+    try:
+        evaluate(wrong_immediate)
+    except FixtureError:
+        pass
+    else:
+        raise RuntimeError("little-endian u16 immediate was accepted as signed LEB128")
+
     print("experience_fixture_self_test=PASS")
 
 

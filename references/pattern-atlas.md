@@ -16,6 +16,8 @@ Use this file when the target already resembles a recurring pattern and you want
 - [Pattern I: One-shot verifier, captcha, or click challenge](#pattern-i-one-shot-verifier-captcha-or-click-challenge)
 - [Pattern I2: Cloud verifier multi-stage transcript](#pattern-i2-cloud-verifier-multi-stage-transcript)
 - [Pattern I3: Issued challenge must be consumed](#pattern-i3-issued-challenge-must-be-consumed)
+- [Pattern I4: Issued mixed-script text captcha](#pattern-i4-issued-mixed-script-text-captcha)
+- [Pattern I5: Worker range-split named-digest POW](#pattern-i5-worker-range-split-named-digest-pow)
 - [Pattern J: Response data is encoded, compressed, or split](#pattern-j-response-data-is-encoded-compressed-or-split)
 - [Pattern K: Transport is GraphQL, WebSocket, or a binary envelope](#pattern-k-transport-is-graphql-websocket-or-a-binary-envelope)
 - [Pattern L: Public page still hides a bootstrap envelope](#pattern-l-public-page-still-hides-a-bootstrap-envelope)
@@ -227,6 +229,44 @@ Action:
 - treat accept-rate as a cumulative floor and reject-rate as closeness until proved otherwise
 - search `0 .. width - piece_width` and score a piece-sized four-edge rectangle
 - read `references/challenge-state-envelope-playbook.md` and `references/verifier-replay-playbook.md`
+
+## Pattern I4: Issued mixed-script text captcha
+
+Symptoms:
+
+- later pages require the text painted on a just-issued image
+- the oracle mixes CJK with case-sensitive latin letters and digits
+- colorful ink sits on low-saturation black strikethrough
+- `Content-Type` says jpeg while the body is PNG or WebP
+- latin-only OCR or a local case flip still fails verify
+
+Action:
+
+- sniff magic, drop low-saturation strokes, segment on x-gaps
+- combine a latin-case classifier with rec-only CJK recognition
+- reject empty or punctuation decode before POST
+- retry on a newly issued image; do not rewrite case locally
+- keep remote captcha-platform clients out of the collector
+- read `references/response-decode-playbook.md` and `references/challenge-state-envelope-playbook.md`
+
+## Pattern I5: Worker range-split named-digest POW
+
+Symptoms:
+
+- empty or init POST issues a round tuple, then workers search a numeric range
+- worker message looks like `start|end|secret|prefix`
+- several workers shard the same bounds
+- consume POST sends the integer plus echoed issue fields
+- empty `beforeSend` adds no wire slot
+- leftover workers plus a new issue can 403 a prefix-valid integer
+
+Action:
+
+- freeze hash family, preimage concat, prefix or slice, and inclusive bounds
+- prove the named digest on a frozen preimage; do not invent a custom compress first
+- rewrite the search in Python; Python owns HTTP
+- one issue, one consume, serial pages
+- read `references/local-challenge-executor-playbook.md` and `references/challenge-state-envelope-playbook.md`
 
 ## Pattern J: Response data is encoded, compressed, or split
 

@@ -15,6 +15,7 @@ Use this reference to accept the declared result shape without silently grading 
 - [Local-proof gate](#local-proof-gate)
 - [Compact replay and collector gate](#compact-replay-and-collector-gate)
 - [Challenge and dual-writer extras](#challenge-and-dual-writer-extras)
+- [Bounded batch and transport evidence](#bounded-batch-and-transport-evidence)
 - [Graded degrade and stream split](#graded-degrade-and-stream-split)
 - [Escalation rule](#escalation-rule)
 
@@ -95,6 +96,7 @@ See `references/verifier-replay-playbook.md`.
 None of the following alone completes `compact-replay` or `collector`:
 
 - intermediate challenge, interstitial, or shell document success
+- challenge-endpoint HTTP `200` or a new session cookie without a body-selected next state and a business-oracle retry
 - cookie/token length or alphabet heuristics
 - helper load success or non-empty plausible output
 - mint-shaped tokens or stable structured verifier reject codes
@@ -107,6 +109,8 @@ None of the following alone completes `compact-replay` or `collector`:
 - success that appears only after changing exit node with no implementation change (`egress-gated`)
 - manual browser state export still required on the run path
 - product-foreign consumer oracles (for example a status code taken from another route family)
+- HTTP `200` with empty, tiny, or shell HTML that lacks the live semantic marker
+- a sibling that still returns data after the gating token is deleted
 
 If the implementation is unchanged and only the exit flips the result, keep the algorithm hypothesis stable and label `egress-environment`.
 
@@ -137,7 +141,7 @@ Apply these checks to both runnable shapes; pagination, resume, dedupe, persiste
 1. real endpoint confirmed
 2. moving parts named explicitly
 3. signer or decoder has fixed-sample proof
-4. request succeeds repeatedly; report `repeatableLiveReplay` count when live replay is authorized
+4. request succeeds repeatedly; report `repeatableLiveReplay` count when live replay is authorized. Two calls in one process are one session; a second reproduction is a new process and a new jar
 5. decode or parser path is local when applicable
 6. required session state is explicit
 7. no browser dependency remains in the final run path (includes engine instrumentation, silent-value backends, managed profiles, and page driving). Judgment test: would this keep working in a headless CI or container with no GUI browser installed for a long unattended run? If no, the shape fails.
@@ -177,6 +181,15 @@ fails this exception and restores the ordinary live-target role gate.
 
 For verifier-gated deliveries, reports must state separately whether precursor, verifier gateway, server grant, and business oracle passed. "slide/verify 200" language alone is insufficient.
 
+When a challenge or device-check is in the path, report four nested gates separately:
+
+1. encoding or helper equivalence on fixed inputs
+2. challenge-protocol accept: body-selected next state, not HTTP status
+3. session-cookie update consumed on the retry
+4. business-oracle pass on the original resource
+
+None of challenge-endpoint `200`, a new cookie, or telemetry `200` skip gate 4.
+
 When a `compact-replay` or `collector` is challenge- or verifier-gated, also require:
 
 - X1: wire-success token or param class is identified; rejected short or research-only writers are labeled misleading
@@ -191,6 +204,32 @@ When a `compact-replay` or `collector` is challenge- or verifier-gated, also req
 - X10: task-local error semantic map exists when reject codes guided debugging
 - X11: if a tiny JS or WASM helper remains, install steps and baseline artifact files are packaged without secrets
 
+## Bounded batch and transport evidence
+
+For an authorized fresh acceptance batch, set its round/request bounds and
+stopping conditions first. Preserve all attempted rounds, including rejection
+and local failure; report completed/planned rounds, actual HTTP requests,
+generation successes, valid wire submissions and business passes separately.
+Do not sample extra rounds until a success replaces a failure. A small batch
+rate is descriptive, not an independent-trial or long-term stability estimate.
+
+Validate the actual outbound field slot and multiplicity, not just the intended
+URL or cookie jar. Slot choice is target evidence: a query-token case does not
+make URL submission or cookie deletion a universal rule. For a fresh empty-jar
+experiment, later requests may use cookies set by that same round; HttpOnly
+cookies may travel over HTTP but must not be exposed to document code.
+
+For an original-HTML executor, bind source, URL, HTTP metadata and visible state
+to the same response; prove one intended document execution rather than loading
+and evaluating the challenge twice. Keep recorded-input diagnostic mode out of
+fresh production generation, and fail before submission on invalid local proof.
+Local runtime failure, wire correctness, normal entry parameters and accepted
+business content remain separate outcomes.
+
+Classify captcha/rate-limit responses without guessing their cause from the
+label alone. Offline field causality cannot establish server scoring or token
+necessity; an authorized current-route negative control is separate evidence.
+
 ## Graded degrade and stream split
 
 Optional dependencies (OCR diagnostics, extra transports, secondary oracles) must not hide our bugs as "platform down".
@@ -201,7 +240,7 @@ Optional dependencies (OCR diagnostics, extra transports, secondary oracles) mus
 - print key request/response summaries to **stderr**
 - keep **stdout** as machine JSON for the final summary so `>result.json` stays parseable
 
-This is a collector-hygiene rule. It does not add OCR, captcha-platform, or browser automation to the delivery path.
+This is a collector-hygiene rule. It does not add a remote captcha-platform client or browser automation to the delivery path. Local deterministic visual decode of issued text-captcha bytes remains a response-decode helper, like a font map, and still must alarm on import/`NameError`.
 
 ## Escalation rule
 

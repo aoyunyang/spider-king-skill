@@ -69,6 +69,13 @@ scope, lifetime, refresh path, and wire consumer for each class.
 
 ## Decision rule
 
+Do not confuse this helper-lifetime matrix with HTTP session continuity.
+A calendar or list that the browser keeps on one admitted jar belongs to
+`references/session-contract-playbook.md` and
+`references/challenge-state-envelope-playbook.md`: do not remint per item.
+This playbook only decides whether the local JS/VM helper process must stay
+alive across calls.
+
 If each business call downloads a new bootstrap script, default to a fresh world
 per call. A leftover locally-minted cookie on the next script GET is
 explicit-state contamination, not proof that the helper must stay persistent.

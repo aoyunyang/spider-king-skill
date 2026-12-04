@@ -108,6 +108,7 @@ A JavaScript host replica that matches **inside Chrome** (page `eval`, iframe, `
 - wrapping `Number.prototype.toString` is observer-toxic for some mixers even when FTS only hits `Object` / `setInterval`. Do not treat "oracle-safe in one earlier run" as a standing license
 - freeze same-world HTML + inline script + server clock before a live POST. Stale-tab script plus fresh HTML constants is not protocol disproof
 - if the local mix still diverges after a Chrome replica hits the oracle, sniper the next heat surface; do not keep stacking the replica that already worked in Chrome. See `references/environment-patch-playbook.md`
+- jsdom or Node `WebAssembly` is another realm; host-import tables can differ, so local ciphertext is not the site oracle; use that host only to read the plaintext join
 
 ## 4B. Host-fidelity L0-L4
 

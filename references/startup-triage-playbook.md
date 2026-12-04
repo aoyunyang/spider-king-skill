@@ -161,10 +161,15 @@ Symptoms:
 - the same route behaves differently across UA families, HTTP versions, or client stacks
 - impersonated transport or mobile or app UA passes while default desktop or stdlib traffic fails
 - a sibling auth, identity, or business route bypasses a challenged landing route
+- a debug or automated browser returns 403 or an edge denial document on a direct URL before that same URL and input are compared on a stdlib client and the installed curl impersonate
 
 First move:
 
 - freeze a small admission matrix across route, client stack, UA family, and HTTP version
+- before sensor reverse, a browser swap, or Camoufox, replay that exact URL and business input on a stdlib client and on the installed curl impersonate
+- if the installed impersonate returns the business oracle, keep the `transport-gated` tag; `navigator.webdriver`, an unsolved clearance bit, or a challenge `success` flag does not reopen sensor work for that route
+- if the impersonate fails the same way, return to the webdriver one-variable control in `references/anti-patterns-playbook.md` before changing browser family
+- this comparison does not close `fingerprint-baseline` or `debugger-trace` gaps and does not claim page or runtime understanding
 - find one narrow profile that admits the baseline cleanly
 - test route-local bypasses before loading giant bundles
 - continue normal family triage only after application semantics become visible

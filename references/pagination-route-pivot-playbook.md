@@ -67,6 +67,7 @@ The correct next route may change mid-sequence, and the safest source of truth m
 - trusting DOM-decoded `onclick` or custom attributes without comparing them to raw source
 - letting an HTML parser or beautifier rewrite replay-critical query strings before extraction
 - generalizing one late-page exception into every request in the collector
+- treating a page-2 reject on the same route family as a route pivot before the plaintext join is disambiguated; page 1 can hide a template collision (`references/crypto-patterns.md`)
 
 ## Delivery guidance
 

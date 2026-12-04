@@ -12,6 +12,7 @@ PAGE_LOCAL_FIXTURE = ROOT / "references" / "experience-fixtures" / "page-local-e
 CONCAT_FIXTURE = ROOT / "references" / "experience-fixtures" / "standard-primitive-concat-matrix.json"
 STUB_FIXTURE = ROOT / "references" / "experience-fixtures" / "signer-egress-stub-matrix.json"
 CLOCK_FIXTURE = ROOT / "references" / "experience-fixtures" / "server-clock-observed-writer-matrix.json"
+WASM_FIXTURE = ROOT / "references" / "experience-fixtures" / "wasm-engine-oracle-matrix.json"
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -149,8 +150,45 @@ class ExperienceFixtureTests(unittest.TestCase):
         ):
             experience_fixture_check.evaluate(document)
 
+    def test_wasm_engine_matrix_requires_signed_leb128_and_rem_u(self) -> None:
+        document = json.loads(WASM_FIXTURE.read_text(encoding="utf-8"))
+        result = experience_fixture_check.evaluate(document)
+        self.assertTrue(result["positiveOracle"])
+        self.assertTrue(result["negativeControl"])
+        self.assertTrue(result["signedLeb128"])
+        self.assertTrue(result["leU16Rejected"])
+        self.assertTrue(result["remU"])
+        self.assertTrue(result["engineMatch"])
+        self.assertTrue(result["selfRoundtripInsufficient"])
+        self.assertTrue(result["routeLocal"])
+
+    def test_wasm_engine_self_roundtrip_oracle_is_rejected(self) -> None:
+        document = json.loads(WASM_FIXTURE.read_text(encoding="utf-8"))
+        document["rows"][0]["oracle"] = True
+        with self.assertRaisesRegex(
+            experience_fixture_check.FixtureError,
+            "oracle must follow engineMatch|le-u16-immediates-self-roundtrip",
+        ):
+            experience_fixture_check.evaluate(document)
+
+    def test_wasm_engine_le_u16_immediate_is_rejected(self) -> None:
+        document = json.loads(WASM_FIXTURE.read_text(encoding="utf-8"))
+        document["immediates"][0]["signedLeb128"] = 425
+        with self.assertRaisesRegex(
+            experience_fixture_check.FixtureError,
+            "signed LEB128|le-u16",
+        ):
+            experience_fixture_check.evaluate(document)
+
+    def test_wasm_engine_and_named_as_rem_u_is_rejected(self) -> None:
+        document = json.loads(WASM_FIXTURE.read_text(encoding="utf-8"))
+        document["operator"]["name"] = "i32.and"
+        with self.assertRaisesRegex(experience_fixture_check.FixtureError, "i32.rem_u"):
+            experience_fixture_check.evaluate(document)
+
+
     def test_fixtures_are_secret_free_and_have_stop_conditions(self) -> None:
-        for path in (TRANSPORT_FIXTURE, PAGE_LOCAL_FIXTURE, CONCAT_FIXTURE, STUB_FIXTURE, CLOCK_FIXTURE):
+        for path in (TRANSPORT_FIXTURE, PAGE_LOCAL_FIXTURE, CONCAT_FIXTURE, STUB_FIXTURE, CLOCK_FIXTURE, WASM_FIXTURE):
             text = path.read_text(encoding="utf-8")
             lowered = text.casefold()
             self.assertNotIn("sessionid=", lowered)

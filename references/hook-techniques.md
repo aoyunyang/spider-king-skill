@@ -43,6 +43,7 @@ Always prove **XHR and fetch** (and other sibling transports) before claiming a 
 - public writer function arguments before concat is guessed
 - storage reads and writes when session state is changing
 - word-packing primitives: fixed-width `slice`, `charCodeAt`, `fromCharCode`, `TextEncoder` / `TextDecoder` (local executor first; see below)
+- `WebAssembly.Module` / `WebAssembly.Instance` construct; dump module bytes. `Instance.exports` getters may be non-configurable
 
 ## Hook goals
 
@@ -96,7 +97,7 @@ Method:
 1. Proxy the `Function` constructor (and wrap `eval` if that is the compile path) in an observe-only way: capture `arguments[arguments.length - 1]` / the eval string after substitution, hash it, then construct with the original
 2. restore the constructor immediately after the capture window
 3. correlate the snapshot to the later wire field (`references/silent-value-capture-playbook.md` recipe G)
-4. never wrap global `Function.prototype.apply` or `Function.prototype.call` to chase VM dispatch; those wraps are observer-toxic and hang mixers
+4. never wrap global `Function.prototype.apply` or `Function.prototype.call` to chase VM dispatch; those wraps are observer-toxic, hang mixers, and can kill the page VM so controls never render
 5. `Array.join` of long fragments can dump plaintext before the compile step; keep that hook observe-only and dedupe the same source string
 
 ## Hook timing and recovery matrix
@@ -162,7 +163,7 @@ Rule:
 - forward original args, preserve `this`, and return the original result or promise
 - if a hook changes behavior, treat the new failure mode as possible observer effect until proven otherwise
 - wrapping `Number.prototype.toString` or `TextEncoder.encode` is observer-toxic on some mixers even when the wrap is observe-only and FTS looks native
-- wrapping global `Function.prototype.apply` or `.call` is observer-toxic; snapshot compile bodies at the constructor/`eval` boundary instead
+- wrapping global `Function.prototype.apply` or `.call` is observer-toxic; the page VM can die before controls render; snapshot compile bodies at the constructor/`eval` boundary instead
 - `TextEncoder.encode.length === 0` is a contract; restoring a wrapped function with `.length === 1` is a detectable mutation
 - do not `Proxy` `Uint8Array`, `matchMedia` returns, `form.elements`, or freshly created `img`/`div` nodes to log gets; `ArrayBuffer.isView` and `Object.getOwnPropertySymbols` diverge from Chrome
 - if the write setter is itself the product path, prefer local-executor jar intercept or egress observation over live setter hooks
@@ -189,6 +190,8 @@ Rule:
 - `Proxy` on TypedArray, live collections, or `createElement` results to log gets
 - guessing concat from route names or leftover sibling fields before hooking the public writer arguments
 - filtering `XMLHttpRequest.open` on a path substring and missing relative business URLs
+- wrapping `WebAssembly.Instance.exports.encrypt` with `defineProperty` when the export is non-configurable, then treating wrap failure as proof the export was unused
+- skipping `WebAssembly.Module` bytes because the export wrap failed
 
 ## Paste-ready profile
 

@@ -7,6 +7,7 @@ Use this playbook when the clean baseline dies before meaningful application sem
 - [Route here when](#route-here-when)
 - [Core idea](#core-idea)
 - [Identity coherence](#identity-coherence)
+- [Negotiated version enum](#negotiated-version-enum)
 - [Fast execution path](#fast-execution-path)
 - [Minimal admission matrix](#minimal-admission-matrix)
 - [Native escalation checkpoint](#native-escalation-checkpoint)
@@ -23,6 +24,8 @@ Use this playbook when the clean baseline dies before meaningful application sem
 - impersonated transport or mobile or app UA passes while default desktop or stdlib traffic fails
 - one challenged landing route fails, but a sibling auth, identity, or business route still works
 - a stdlib client returns HTTP 403 JSON forbidden after copying a live-admitted token or cookie, while installed curl impersonate returns business 200 on those same bytes
+- a debug or automated browser is denied on a direct URL that has not yet been compared on stdlib and the installed impersonate
+- one document resets or downgrades HTTP/2 while the business route may still negotiate a different version
 - the same implementation alternates between success and access denial by proxy exit or network path
 
 ## Core idea
@@ -66,6 +69,30 @@ impersonate. Do not copy a newer live Chrome major into User-Agent or Client
 Hints while TLS/H2 stays on a lower impersonate. That mismatch is
 `transport-admission` / profile-drift: repair the capsule, do not restart
 application-layer risk-control reverse and do not add extra APIs.
+
+Client Hints are a negotiation, not an inventory. Start with the low-entropy set
+the first request would send. Emit high-entropy hints only after the server
+asked (`Accept-CH` or an equivalent). Those later values must still match UA,
+navigator, and the impersonate capsule. Sending the full high-entropy set on
+request one is a tell.
+
+An exact application-layer User-Agent on one page is not ClientHello drift.
+Keep TLS/H2 on the installed impersonate major. Scope that exact UA as a
+page-local exception after a type-strict oracle; do not reopen risk-control
+reverse or copy it onto sibling pages.
+
+An impersonate profile's default document headers can declare a different OS
+than the User-Agent you set. `sec-ch-ua-platform` and related Client Hints must
+match that UA's OS. Pass the raw header dict into the impersonate session.
+Rebuilding the request through `urllib` can rewrite header order and casing
+and is not a fresh algorithm failure.
+
+## Negotiated version enum
+
+`curl_cffi` exposes libcurl `CURLINFO_HTTP_VERSION` on `response.http_version` as `CurlHttpVersion` / `CURL_HTTP_VERSION`. The integer is not the protocol generation. On the current libcurl mapping, `2` is HTTP/1.1, `3` is HTTP/2, and `30` is HTTP/3. `4` (`V2TLS`) and `5` (`V2_PRIOR_KNOWLEDGE`) are request preferences, not HTTP/4 or HTTP/5. Re-read the installed client's enum when the binding changes; do not invent a second mapping.
+
+Lock the business request to the negotiated version that admitted it. Refuse the run if a later attempt negotiates a different version. A reset, timeout, or downgrade on one document or landing response does not authorize silently moving the business route to HTTP/1.1, and an HTTP/2 reset on that document does not prove the whole site must leave HTTP/2.
+
 
 ## Fast execution path
 
@@ -195,10 +222,19 @@ raw values into universal defaults.
 - hard-freezing one browser fingerprint hash even though that browser family randomizes extension order or GREASE between requests
 - hardcoding one magical UA across the whole collector when only one route needed it
 - copying a newer live Chrome major onto a lower curl impersonate and treating the new challenge family as a fresh signer problem
+- sending high-entropy Client Hints on the first request before the server asked
+- treating a last-page exact application UA as impersonate-major drift and restarting TLS or risk-control reverse
+- leaving an impersonate profile's default Client Hints, often another OS, beside a caller-supplied User-Agent
+- rebuilding that request through `urllib` before the impersonate session sees the raw header dict
 - treating impersonated TLS as final victory instead of the start of application-layer reversal
+- reading `http_version == 2` as HTTP/2, or reading `4` as HTTP/3
+- downgrading every route because one document reset HTTP/2
+- accepting a silently renegotiated HTTP version and still reporting the locked profile
+- starting sensor or browser-swap work from a debug-browser 403 before the same URL is compared on stdlib and the installed impersonate
 - reversing the wrong verifier or challenge page because a weaker client stack was silently diverted into a different gate family
 - patching a distant default TLS stack piece by piece before testing a closer transport family or narrow route-local adapter
 - assuming the challenged landing page is the only entry route worth testing
+- treating warmup, search, or other sibling `200` as proof this business route is admitted
 
 ## Delivery guidance
 

@@ -1,5 +1,16 @@
 # Page Specific Exception Playbook
 
+## Contents
+
+- [Core rule](#core-rule)
+- [Working method](#working-method)
+- [Page-local proof gate](#page-local-proof-gate)
+- [Type-strict oracle](#type-strict-oracle)
+- [Layered ablation](#layered-ablation)
+- [Exact application UA versus impersonate](#exact-application-ua-versus-impersonate)
+- [Common traps](#common-traps)
+- [Delivery rule](#delivery-rule)
+
 Use this reference when:
 
 - pages 1 to 4 work but one page fails
@@ -66,6 +77,12 @@ A new error class means the next gate opened, not that the page passed.
 If sibling pages already return typed business data on both HTTP/1.1 and
 HTTP/2, remaining last-page failure is not a transport-family problem.
 
+## Exact application UA versus impersonate
+
+An exact application-layer User-Agent on one page is a page-local request-profile exception, not ClientHello drift.
+
+Keep TLS/H2 on the installed curl impersonate chrome major. Do not bump the impersonate major, reopen risk-control reverse, or copy that exact UA onto sibling pages because the last page returned hints. Prove the UA with a one-variable type-strict oracle and leave ordinary pages on the ordinary profile.
+
 ## Common traps
 
 - assuming the signer is broken when the real issue is one header
@@ -74,6 +91,8 @@ HTTP/2, remaining last-page failure is not a transport-family problem.
 - treating HTTP 200 plus a string or hint array as page success
 - treating two pages that share a digest as interchangeable requests; keep the page or cursor field the server asked for
 - escalating to transport impersonation after both HTTP versions already pass the typed oracle
+- treating a last-page exact application UA as impersonate-major drift or a reason to reopen TLS reverse
+- copying that exact application UA onto sibling pages that already pass on the ordinary profile
 
 ## Delivery rule
 

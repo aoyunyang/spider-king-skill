@@ -22,6 +22,9 @@ Use this playbook when one request field name can be written by more than one cl
 - one product keeps different live signers on HTTP, websocket, protobuf, or report surfaces
 - an easy business route accepts one generation of a field while a hard or antispam route rejects it
 - the same param name is written as a cookie and as an in-memory global, and page code prefers one when set
+- two secure-key or public-key endpoints write different pubs into password versus envelope paths
+- a skip-intercept flag selects a different envelope class than the encrypt path
+
 
 ## Core idea
 
@@ -101,6 +104,9 @@ Inventory signers by surface first: HTTP query, websocket, protobuf, and sidecar
 - treating a mint-shaped cookie as the live token when the page prefers a same-name in-memory global
 - treating 32-hex or other mint-shaped tokens as live acceptance
 - skipping the other writer after HTTP 200 filler/punish JSON
+- encrypting the password with the envelope pub
+- wrapping a skip-path `{authKey:{sm2,sm4,secureCode}}` as `{encrypt1,encrypt2}`
+
 
 ## Delivery guidance
 

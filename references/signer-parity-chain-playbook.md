@@ -7,6 +7,7 @@ The goal is to locate the **first divergent transform stage** before rewriting l
 ## Contents
 
 - [Core rule](#core-rule)
+- [Implementation choice](#implementation-choice)
 - [Seven-stage chain](#seven-stage-chain)
 - [Ordered request-failure ladder](#ordered-request-failure-ladder)
 - [Fast localization tactics](#fast-localization-tactics)
@@ -23,6 +24,14 @@ Compare browser truth and local truth stage by stage on the **same frozen inputs
 - wire egress remains authoritative over intermediate getters
 
 For local-versus-success ablation after sample hygiene, also use `references/positive-sample-ablation-playbook.md`.
+
+## Implementation choice
+
+Use this section when the user asks whether to write a standard digest or a custom VM.
+
+- If this token's query and digest are absent, do not write either implementation and do not ask the user to choose.
+- Otherwise state both readings and the check that would falsify each: an unsalted textbook digest, then prefix and suffix joins. Do not pick silently.
+- Run `scripts/experience_fixture_check.py` on `references/experience-fixtures/standard-primitive-concat-matrix.json` for attempt order only. Standard digest comes first; keep the VM closed until those joins miss. That fixture does not separate the live token.
 
 ## Seven-stage chain
 
@@ -111,6 +120,12 @@ Silent reject pattern: HTTP `200` with empty business body, wrong content-type, 
 6. **Reverse-trace from exit value** — search logs for the first appearance of the known final artifact, then walk producers backward (`references/jsvmp-analysis-playbook.md`).
 
 Use `scripts/transform_trace_diff.py` and `scripts/transcript_diff.py` when staged traces exist.
+
+If the complete monitored runtime input stream matches but the output does not,
+use `references/runtime-differential-proof-playbook.md` to inspect unmonitored
+host values and serializer fields. Prove a local field's effect with an exact
+end-to-end replacement control; token similarity and server acceptance remain
+different claims.
 
 ## Acceptance rules
 

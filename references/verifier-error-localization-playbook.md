@@ -14,6 +14,8 @@ code table into universal doctrine.
 - [Diagnostic order](#diagnostic-order)
 - [Anti-cargo-cult rules](#anti-cargo-cult-rules)
 - [Collect-blob necessity](#collect-blob-necessity)
+- [Layer-local reject codes](#layer-local-reject-codes)
+- [Slider coordinate split](#slider-coordinate-split)
 - [Handoff](#handoff)
 
 ## Goal
@@ -130,6 +132,8 @@ structure
 
 Stop at the first surface that controllably reproduces the reject family.
 
+Decrypt first when the body is raw hex, missing `status`, or otherwise not the inner JSON. WAF HTML, slider/check JSON, account reject, tamper ciphertext, and login-route blacklist are different layers after open. Do not promote vendor integers.
+
 When rejects cluster around captcha/device companions, run the device-trust sidecar ablations in `references/device-trust-sidecar-playbook.md` before track cosmetics:
 block/repost companion, same-body rebuild, skip-first SDK call, official apply of local Init, session-fresh emit, then track.
 
@@ -142,6 +146,10 @@ block/repost companion, same-body rebuild, skip-first SDK call, official apply o
 - do not reverse a collect or behavior blob before proving the current verifier consumes it
 - do not treat unused challenge issuance and submitted-wrong answers as the same miss class
 - do not read accept cumulative pass-rate and reject closeness through one field as if they were one metric
+- do not classify a hex body before decrypting with the current session key
+- do not treat a short hex 200 as a grant ticket
+- do not login-spam after an account-layer reject; that is a blacklist surface, not a missing signer
+
 
 ## Collect-blob necessity
 
@@ -153,6 +161,43 @@ Before opening collect, track, or environment reverse on a slider or similar gat
 4. do not promote that tolerance into "collect never matters"
 
 Visual oracles and cheap POW remain their own surfaces. Dummy acceptance is route-tolerance evidence, not permission to delete the field from the model.
+
+## Layer-local reject codes
+
+Build the task-local map so each code names a layer, not a vendor folklore table:
+
+- structure / collect
+- visual or answer
+- POW
+- one-shot session reuse
+- rate-limit or cooldown
+
+A geometry miss after dummy-collect still grants is not a collect miss. A frequency or cooldown code is not an algorithm miss. Keep that map task-local; do not promote one vendor's integers into doctrine.
+
+### Slider coordinate split
+
+Before retuning a slider coordinate or reopening the signer, name the current reject as one layer on a fresh issued challenge:
+
+- geometry, when a new coordinate or track shape changes the reject and the same coordinate on a fresh challenge does not
+- one-shot ticket, when a second verify of an already used id returns a reject that a wrong coordinate on a fresh id does not
+- ciphertext, when a mutated payload changes the reject before any answer is judged
+- cooldown, when one coordinate is accepted on one fresh challenge and rejected on a later fresh challenge
+
+Rendered track width, natural image width, and a configuration field named width are three numbers. Convert through the width the submitted track actually uses.
+
+The same coordinate accepted and then rejected is cooldown. Stop retuning that coordinate. A second submit of an already consumed ticket is not a geometry sample. Change only one of coordinate, track shape, or pacing in a round.
+
+
+The same reject string can be any of these layers: wrong plaintext, a host-mutated table, an incoherent transport identity, or a short punitive cooldown on an already-correct token. Do not reopen the cipher from that string alone.
+
+Before changing the signer, replay one previously accepted sibling page unchanged.
+
+- control page still accepted, sibling rejected: the sibling contract is wrong
+- control page now returns the same reject string: this is pacing or punishment; stop; further attempts extend the cooldown
+
+Do not promote one site's reject text into doctrine.
+
+After decrypt, localize WAF HTML versus inner business JSON versus tamper versus account reject versus geometry. A slider pass plus account reject is not a collect miss and is not a reason to reopen check reverse.
 
 ## Handoff
 

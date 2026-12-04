@@ -37,6 +37,7 @@ Silent reject: HTTP `200` + empty business body / wrong content-type / stable bu
 
 ### `403`, `412`, `429`
 
+- on deny or challenge HTML, read `Age` and `Cache-Control` before headers, cookies, or pacing. A stored HIT is `cdn-cached-deny`. No `Age` plus `no-store` or `max-age=0` is `live-edge-deny`. Follow the cache HIT section below; do not open a header matrix first
 - compare headers
 - compare cookies
 - compare pacing
@@ -85,6 +86,31 @@ Silent reject: HTTP `200` + empty business body / wrong content-type / stable bu
 - capture post-auth callbacks, redirect exchanges, or session-establishing follow-up requests before changing the signer again
 - diff cookie state before and after each post-auth hop so you know which step actually materializes the usable session
 
+### evaluate or injected XHR mints an empty query token
+
+- harvest the in-page transport or already-signed URL; do not treat evaluate XHR as the page signer
+- a WAF-gated token may be a relative-URL MAC, not a body sign
+- do not freeze managed-profile cookies into jsdom to resign
+
+### short hex HTTP 200
+
+- decrypt with the session key before classifying grant versus reject
+- a short hex body plus SM3 trailer is often a business or account message, not a ticket
+- missing `status` can make the interceptor return the full response object so `e.data` is hex
+
+### slider or check passes, login or business still rejects
+
+- reuse the decrypted check JSON; do not re-encode rounded geometry
+- localize account versus tamper versus WAF after decrypt
+- do not login-spam after an account-layer reject
+- isolated-world `input.value` is not the page model or protocol plaintext
+- fulfill a Python-accepted body into the page; do not abort the route
+
+### outbound Cookie missing on a host:port origin
+
+- compare the wire Cookie header against the jar
+- `cookies.set(domain=host)` or `domain=host:port` can drop Cookie; send the explicit header
+
 ### local helper matches names, not outputs
 
 - move back to fixed-input comparison
@@ -123,6 +149,7 @@ Silent reject: HTTP `200` + empty business body / wrong content-type / stable bu
 - repeat one previously understood request after a sufficient cooldown before changing fields that already matched
 - compare the failure text or subcodes across slow and fast pacing, not just across code edits
 - suspect punitive disguise or abuse cooldown when a field-looking error appears only after repeated attempts
+- if a previously accepted page now fails with the same text, stop; that control failure is punishment, not a new plaintext bug, and more attempts extend the cooldown (`references/verifier-error-localization-playbook.md`)
 - prefer cookie refresh or existing-session reuse over aggressive relogin loops when the target is rate-sensitive
 
 ### intermittent access denied or route reset by exit
@@ -132,8 +159,21 @@ Silent reject: HTTP `200` + empty business body / wrong content-type / stable bu
 - keep implementation, session shape, and target route fixed while changing only the network exit or cooldown
 - browser-check the document or business route on the same exit before blaming local signer, verifier, CSRF, or form serialization
 - if browser and protocol both fail on that exit, label the condition `egress-gated` and change exit or wait; do not rewrite algorithms first
-- if browser succeeds but protocol fails, compare transport identity coherence, sidecar count, cookie transitions, and exact request serialization
+- if browser succeeds but protocol fails, compare transport identity coherence, sidecar count, cookie transitions, and exact request serialization; a human document `200` is not protocol admission
 - save the last successful output separately from fresh failure diagnostics so a bad exit does not overwrite accepted proof
+
+### cache HIT deny: stored object versus live edge
+
+- if `Age` is present, or the object is otherwise stored, label `cdn-cached-deny`; do not retry that URL or rewrite the signer; wait for a MISS with origin
+- if there is no `Age` and `Cache-Control` has `no-store` or `max-age=0`, label `live-edge-deny`; do not arm a cooldown or change the query string or slash
+- for `live-edge-deny` after one origin pass, the next experiment is the sent-versus-held challenge-post diff, then one fresh session
+
+### first business hit of a new session is challenged
+
+- consume the machine challenge on the same jar and replay the original business request
+- later same-session hits in that family may skip the challenge
+- do not remint per item to dodge the first-hit; that is `remint-induced-burst`
+- a new collector process may still mint a fresh session; this rule is one collection pass, not cookie reuse across runs
 
 ### error or subcode shifts as each patch lands
 

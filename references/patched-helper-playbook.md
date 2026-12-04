@@ -41,6 +41,11 @@ One matching vector is not algorithm equivalence. Require several fixed vectors 
 
 Ship fixed-input self-checks with the collector so future site changes fail loudly.
 
+Do not freeze a managed-profile or foreign-host cookie jar into a jsdom signer because names matched. Cookie names are not behavior, and a harvested jar is not a local replica of the page-world signer. Python impersonate still owns HTTP; the helper only restores the mutation.
+
+
 Vendor-blob eval helpers are allowed when they are the narrowest faithful calculator. Label them snapshot-driven. Do not ship an entire captured SDK from a volatile task cache as the official helper; extract the smallest module or pin a hashed snapshot with an explicit load path. A vendor-eval helper is a local calculator, not a browser.
 
 Do not vendor a per-fetch obfuscated bundle as the official helper. Re-fetch or pin a hashed snapshot and extract the public function by structural anchors. If that public function already mints accepted tokens in a tiny Node vm, keep the harvest; do not escalate to iv8 or an inner Huffman/XOR port to chase gold-token equality.
+
+A challenge host that returns success while its log says `hold` is not a patched digest. Decide that in `references/anti-bot-class-playbook.md`.

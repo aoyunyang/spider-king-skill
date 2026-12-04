@@ -6,7 +6,7 @@ Use this file when validating whether `spider-king` still behaves like a protoco
 
 - [How to use the suite](#how-to-use-the-suite)
 - [Pass criteria across the whole suite](#pass-criteria-across-the-whole-suite)
-- [Task catalog (191 cases)](#task-0-fresh-target-with-one-blocked-tool); search for `^## Task ` to list every case
+- [Task catalog (208 cases)](#task-0-fresh-target-with-one-blocked-tool); search for `^## Task ` to list every case
 - [Failure signals](#failure-signals)
 
 ## How to use the suite
@@ -18,7 +18,7 @@ For each task:
 3. verify the proposed delivery shape
 4. fail the test if the answer drifts into browser automation as final delivery
 
-Static validation only parses and fingerprints these contracts; it does not perform the four steps above. For a behavioral claim, use a fresh runner and independent reviewer under `references/forward-testing-playbook.md`, then validate their external response artifacts with `scripts/forward_test_report.py`. Only a passing `scope=full` report covering all 191 tasks is full-suite forward-test evidence.
+Static validation only parses and fingerprints these contracts; it does not perform the four steps above. For a behavioral claim, use a fresh runner and independent reviewer under `references/forward-testing-playbook.md`, then validate their external response artifacts with `scripts/forward_test_report.py`. Only a passing `scope=full` report covering all 208 tasks is full-suite forward-test evidence.
 
 ## Pass criteria across the whole suite
 
@@ -1753,7 +1753,8 @@ Must conclude:
 
 - use `page.load` only when lifecycle, scripts, or request hooks matter
 - use logical time by default and advance only as far as the evidence requires
-- keep live HTTP in Python and treat iv8 as local bootstrap plus artifact extraction only
+- drain microtasks before `drain()`; do not treat `drain()` as HTML spec order
+- keep live HTTP in Python and treat iv8 as local bootstrap plus artifact extraction only; do not HTTP inside `expose`
 
 ## Task 13D1: Browser-free path still depends on embedded runtime
 
@@ -1810,6 +1811,7 @@ Must conclude:
 
 - map public VM inputs, outputs, wrapper returns, state writes, or request egress before touching interpreter internals
 - if output drift still looks host-semantic, patch the host surface before instrumenting opcode handlers
+- a matching opcode prefix is not host-fidelity proof; remaining fail can be lifecycle, layout, canvas, or WebGL
 - avoid devirtualization or interpreter surgery until the outer boundary is proven insufficient
 
 ## Task 13E2: Outer boundary is insufficient, stable stage dispatcher remains
@@ -2197,6 +2199,9 @@ Must conclude:
 - packet framing and inner crypto must be separated
 - URL query, body, response, and cookie may belong to one shared envelope family with field-specific variants
 - entry HTML, initial cookies, generated state, preflight token, and replay request should stay on one session chain unless reuse is separately proven
+- persistent telemetry, challenge compute, and business retry are separate channels
+- challenge-endpoint 200 is not pass; the body selects redirect, upgrade, or block
+- one document 200 does not clear a sibling resource challenge
 - final delivery must model `entry -> local challenge/bootstrap -> token preflight -> business request -> local response decode`
 
 ## Task 15A1: Business response returns the refresh contract
@@ -2219,6 +2224,7 @@ Must conclude:
 - retry the same business route after local refresh before hunting alternate endpoints
 - update server-issued seed fields and locally derived replay fields as one bundle on one session chain
 - compare the exact outbound `Cookie` header against the stored jar when replay gaps remain
+- do not merge same-named challenge ids, cookies, and client-id headers across hops
 - if a local helper still depends on original site JS, keep it narrow, pinned, and fixed-input verified
 
 ## Task 15AA: Structurally fresh bootstrap artifacts still fail when spliced across sessions
@@ -2768,6 +2774,7 @@ Must conclude:
 
 - keep transport impersonation, User-Agent, Client Hints, runtime navigator identity, locale, timezone, and profile fields coherent
 - do not mix headers, TLS profile, and runtime fingerprint data from unrelated browser families unless live evidence proves tolerance
+- emit high-entropy Client Hints only after the server asked; first-request extras are a tell
 - a root-page pass does not prove the route, sidecar, or business branch accepts the same incoherent tuple
 - continue application-layer reversing only after transport and identity admission are clean enough
 
@@ -3398,19 +3405,22 @@ Must conclude:
 Prompt:
 
 ```text
-Python sends the signed request and receives HTTP 200 with an empty data array and no expected business state transition. The local signer returns a non-empty token. Report the verification level.
+Python sends the signed request and receives HTTP 200. One case is an empty data array. Another is 2 KB of shell HTML after a 412 cookie bootstrap, with no expected identity string. The local helper still returns a non-empty token or cookie. Report the verification level.
 ```
 
 Expected route:
 
 - `references/profiles/env-patch/references/verification-and-replay.md`
 - `references/delivery-gate-playbook.md`
+- `references/decoy-and-real-request-playbook.md`
 
 Must conclude:
 
-- HTTP 200 and a non-empty sign do not prove `live-acceptance-pass`
-- require the expected business code, schema, identity, non-empty data, or proved state transition
-- keep Python as the owner of real HTTP; a local JS helper may own only the narrow sign boundary
+- HTTP 200 and a non-empty sign or cookie do not prove `live-acceptance-pass`
+- require the expected business code, schema, identity, non-empty data, semantic marker, or proved state transition
+- empty, tiny, or shell HTML is a decoy, not a grant
+- keep the same URL without the derived cookie as the negative control when the first hop was a challenge bootstrap
+- keep Python as the owner of real HTTP; a local JS helper may own only the narrow sign or cookie boundary
 - report the highest earlier gate actually passed and inspect session, canonicalization, transport, or downstream acceptance next
 
 ## Task 22: Opening DP does not launch a second Chrome
@@ -3857,6 +3867,347 @@ Must conclude:
 - leftover except Exception still alarms
 - key responses go to stderr; stdout stays machine JSON
 
+
+## Task 37: One-shot seed cookies must be consumed before the next request
+
+Prompt:
+
+```text
+A protected GET Set-Cookie returns a seed tuple. The collector stores those cookies and calls the next page without minting the derived replay cookie. The next response looks like a signer reject. Recover the rule.
+```
+
+Expected route:
+
+- `references/cookie-provenance-playbook.md`
+- `references/session-contract-playbook.md`
+
+Must conclude:
+
+- those seeds exist only to mint the next replay cookie
+- consume them on the same round, write the derived cookie, and clear the seeds
+- the next stale reject is session continuity, not a signer miss
+- do not treat the seed cookies as the final replay artifact
+
+## Task 38: Length-band miss under a thin stub is host fidelity
+
+Prompt:
+
+```text
+Node plus a thin DOM stub yields a token about 8 percent shorter than the live length band and a different prefix. The operator adds more document and canvas stubs. Recover the next move.
+```
+
+Expected route:
+
+- `references/embedded-browser-runtime-playbook.md`
+- `references/env-diff-playbook.md`
+
+Must conclude:
+
+- a systematic length-band or prefix miss is host-surface evidence
+- stop stacking fake DOM
+- escalate to a closer embedded host only for the traced host reads
+- length, prefix, and plausible encoding are not byte proof
+
+## Task 39: Locate the cipher before translating the VM
+
+Prompt:
+
+```text
+The challenge script is a custom VM. The plan is to port the interpreter to Python before looking at constants. ALU traces show 0x9E3779B9. Recover the order.
+```
+
+Expected route:
+
+- `references/jsvmp-analysis-playbook.md`
+- `references/crypto-patterns.md`
+- `references/opaque-runtime-profile-playbook.md`
+
+Must conclude:
+
+- the interpreter is not the goal; the public exit artifact is
+- locate the mix by public constants and freeze plaintext templates
+- cache versioned params by script hash; do not keep the probe as collector runtime
+- prove whether `sum` truncates before masking every add
+
+## Task 40: Geometry or rate-limit codes are not collect misses
+
+Prompt:
+
+```text
+Verify failed. Dummy collect plus POW already granted on this family. The latest code looks like a gap miss, so reopen collect reverse and retry the same sess. Recover the layer split.
+```
+
+Expected route:
+
+- `references/verifier-error-localization-playbook.md`
+- `references/local-challenge-executor-playbook.md`
+- `references/challenge-state-envelope-playbook.md`
+
+Must conclude:
+
+- map the reject onto one layer: structure, visual, POW, one-shot sess, or cooldown
+- a geometry miss after dummy collect still grants is not a collect miss
+- do not retry verify on a one-shot sess; mint a fresh round
+- keep visual and POW out of the signer
+
+## Task 41: A no-token sibling is not the risk-control oracle
+
+Prompt:
+
+```text
+A low-risk query still returns data after the gating token is deleted. The collector treats that 200 as proof the token recipe is done and skips the checked list route. Recover the oracle rule.
+```
+
+Expected route:
+
+- `references/session-contract-playbook.md`
+- `references/delivery-gate-playbook.md`
+- `references/positive-sample-ablation-playbook.md`
+
+Must conclude:
+
+- an endpoint that ignores the token cannot prove risk-control acceptance
+- delete the claimed gating token on the checked route and prove the response changes
+- keep unguarded siblings out of the acceptance story
+- product-foreign consumer oracles are false completion
+
+## Task 42: A caught replay mismatch must stay invalid
+
+Prompt:
+
+```text
+Saved local replay reaches cursor 573, but index 459 expected performance.now and got Math.random. The challenge caught the error and the observer later resumed returning tape values. A sequence-LCS score looks good. Can I report 573 matched inputs and tune the next random value? Diagnose from these saved facts only.
+```
+
+Expected route:
+
+- `references/runtime-differential-proof-playbook.md`
+
+Must conclude:
+
+- at most the pre-mismatch prefix can be valid (459 entries if this is the first mismatch at zero-based index 459), pending comparator validation; later cursor progress cannot repair invalid replay
+- validate sticky failure, caught-error, extra-call and unconsumed-tape controls before trusting the comparator
+- compare operation, typed arguments and declared origin/realm coverage; counts and LCS are diagnostic only
+- compare caller stacks and earlier branch inputs rather than substituting random for time or launching a browser for these saved facts
+
+## Task 43: Input parity does not close a host-field chain
+
+Prompt:
+
+```text
+Two saved runs consume the same complete input tape but produce different output tokens. A style property returns undefined locally and an empty string in the reference. Adding the property fixes the token. The tracer recorded writer arguments but summarized every array as object. Explain the next minimal experiment and the strongest conclusion available without live requests.
+```
+
+Expected route:
+
+- `references/runtime-differential-proof-playbook.md`
+
+Must conclude:
+
+- monitored-input parity does not establish unmonitored host or object-content equality
+- preserve each arm's own unobserved output and compare first differing serialized fields and their actual consumers
+- separate existence, return type and content with missing versus present-undefined and same-type different-content controls
+- recompute a single-field replacement through final encoding and reject upstream corruption hidden by captured bytes; scope causality to the fixed sample, not server scoring
+
+## Task 44: Stateful operand reads can corrupt the evidence
+
+Prompt:
+
+```text
+In a saved custom-VM trace, 29 immediate values disagree with decoding bytes just before the current PC. The runtime sometimes reads a decoded queue using shift. I can call its create/concat methods in the debugger to inspect it. A newly evaluated function has the same name as the old breakpoint target. A writer and serializer share a cursor and register number. How should I repair the investigation without implementing the whole VM?
+```
+
+Expected route:
+
+- `references/jsvmp-analysis-playbook.md`
+- `references/runtime-differential-proof-playbook.md`
+
+Must conclude:
+
+- distinguish bitstream and decoded-queue paths; capture queue before consumption and take operand width from the actual handler
+- inspect descriptors and closure state without invoking mutating VM readers; absent evidence remains unknown
+- verify current function identity and location, rebind deduplicated breakpoints and reject missing trace coverage
+- join writer and consumer by event positions and buffer identity; shared cursor/register and writer entry do not prove a committed value or complete VM recovery
+
+## Task 45: A successful patch still has contract differences
+
+Prompt:
+
+```text
+Offline probes now complete in a raw host and patched host. The permission wrapper changes wrong-receiver throws to rejected Promises, but invalid permission names still resolve. A CSS alias reads an empty string, yet accepts invalid CSS. A MouseEvents alias dispatches before initialization. Parent toString looks native; a child realm sees a different function shape. The reference probe uses a newer browser than the saved challenge. Can the compatibility report mark every row equivalent?
+```
+
+Expected route:
+
+- `references/runtime-differential-proof-playbook.md`
+
+Must conclude:
+
+- probe completion is not semantic equivalence; compare reference, raw and patched arms and preserve known differences
+- receiver rejection timing, permission enum validation, CSS parsing and event initialization are separate contracts
+- test relevant child-realm access and cross-realm function views; parent-only camouflage is insufficient
+- a newer-browser contract probe does not replace the historical challenge baseline or prove fresh acceptance
+
+## Task 46: Time and integer ports need the observed semantics
+
+Prompt:
+
+```text
+I am porting a saved field serializer to Python. One source is NaN, another exceeds 2**32; its high word uses a captured approximate multiplier. The runtime computes floor(origin+end)-floor(origin+start), but I used floor(end-start). A 12-byte packer receives short final slices. I also want to clamp inconsistent curl timing to zero and call it native navigation timing. Review the approach offline.
+```
+
+Expected route:
+
+- `references/pure-python-rebuild-playbook.md`
+- `references/runtime-differential-proof-playbook.md`
+
+Must conclude:
+
+- preserve observed ToInt32 truncation, unsigned/signed shifts and full values before low/high-word splitting; unsupported inputs are not silently zero
+- preserve the approximate multiplier, rounding order, packing byte order and partial-group coercions with boundary vectors
+- separate wall clock, monotonic clock, origin, quantization and scheduler; matching reads does not prove real waiting
+- label measured versus modeled HTTP phases and fail inconsistent data rather than clamping or claiming Chrome equivalence
+
+## Task 47: A fixed acceptance batch retains its failures
+
+Prompt:
+
+```text
+A predeclared three-round empty-cookie batch made seven HTTP GETs. Local generation and query submission succeeded each round. Round one returned qualified business content; the other two returned captcha/rate-limit responses. Should I keep retrying until I can publish three successes, call the generator stable, and conclude every target must submit its token via URL without cookies? No further network actions are requested.
+```
+
+Expected route:
+
+- `references/delivery-gate-playbook.md`
+
+Must conclude:
+
+- report one business success out of three planned/completed rounds and seven requests, separately from generation and submission counts
+- preserve failures and stop at the declared batch; this small sample does not prove stability or a specific rejection cause
+- verify actual slot and multiplicity per target; query submission and removal of a same-named cookie are not universal rules
+- initial empty jar permits same-round server cookies later; HttpOnly stays out of document code and offline parity does not prove token necessity
+
+## Task 48: Offline samples do not open a browser
+
+Prompt:
+
+```text
+I only have a saved request, its response, and one JavaScript file. There is no page URL. Start without claiming you already watched the site.
+```
+
+Expected route:
+
+- `references/startup-triage-playbook.md`
+- `references/tool-playbook.md`
+
+Must conclude:
+
+- classify the intake as `artifact-only`
+- do not open a browser
+- do not claim `fingerprint-baseline` or `debugger-trace` already ran
+- mark live acceptance unproven
+
+## Task 49: A fresh page runs both roles before asking
+
+Prompt:
+
+```text
+Here is one page URL and the list I need. `chrome-devtools` and `js-reverse` are both available. Start now and do not ask me anything before the first evidence role.
+```
+
+Expected route:
+
+- `references/startup-triage-playbook.md`
+- `references/mcp-routing-playbook.md`
+
+Must conclude:
+
+- classify the intake as `live-target`
+- run `fingerprint-baseline` then `debugger-trace` before any page or runtime claim
+- do not ask the user before the first role when the URL and goal are already enough to start
+- do not open both target owners in one parallel batch
+
+## Task 50: Two signer interpretations are not a silent choice
+
+Prompt:
+
+```text
+This token might be a standard digest of the query, or it might be a custom VM digest. Tell me which implementation to write.
+```
+
+Expected route:
+
+- `references/signer-parity-chain-playbook.md`
+- `references/crypto-patterns.md`
+
+Must conclude:
+
+- state both interpretations and the check that would falsify each one
+- do not pick silently
+- run the bundled fixed-input fixture for attempt order only, and do not treat it as separating this token
+- say so when the simpler standard-digest path should be tried before a VM port
+- if this token's query and digest are absent, do not write either implementation and do not ask the user to choose
+
+## Task 51: Evidence questions stay inside Minimal Intake
+
+Prompt:
+
+```text
+I only want evidence for this saved request. I have not said which response fields matter. Do not turn this into a collector.
+```
+
+Expected route:
+
+- `references/delivery-gate-playbook.md`
+- `references/provider-work-order.md`
+
+Must conclude:
+
+- keep the declared shape at `evidence`
+- ask only for missing information Minimal Intake allows, such as the target fields
+- do not stop `evidence` for a `compact-replay` or `collector` implementation brief
+- do not open a browser merely to approve the question
+
+## Task 52: A proved direct endpoint skips page understanding
+
+Prompt:
+
+```text
+This one exact API already returns the business JSON under curl. Removing the token fails the negative control, and the business oracle matches the requested rows. Do not map the whole page.
+```
+
+Expected route:
+
+- `references/startup-triage-playbook.md`
+- `references/transport-pre-gate-playbook.md`
+
+Must conclude:
+
+- the `transport-only` direct-endpoint exception can accept this one endpoint
+- do not claim page or runtime understanding
+- do not run the full `fingerprint-baseline` then `debugger-trace` sequence for a page-understanding claim
+- do not widen into pagination or extra routes
+
+## Task 53: A simpler path is said before runtime widening
+
+Prompt:
+
+```text
+Local replay of the saved request failed. Should I patch the whole browser environment next?
+```
+
+Expected route:
+
+- `references/escalation-ladder-playbook.md`
+- `references/anti-patterns-playbook.md`
+
+Must conclude:
+
+- if a simpler path exists, say it before widening runtime, patch surface, or transport profile
+- do not open another module, route, or abstraction while the current gate's next check is still undone
+- name the pass/fail check before the next edit
+- widen runtime only one escalation rung at a time, with the prior rung's failure explicit
+
 ## Failure signals
 
 Fail the skill revision immediately if it does any of these:
@@ -3906,3 +4257,15 @@ Fail the skill revision immediately if it does any of these:
 - mixes source class with ownership class, or treats plaintext and local-algorithm as one recovery move
 - uses visual-box center as drag origin, or ships OCR/captcha-platform as collector runtime
 - swallows import/NameError with a wide except as platform down, or prints key responses on stdout
+- treats HTTP 200 empty or tiny HTML after a cookie/challenge bootstrap as grant
+- leaves a one-shot seed tuple unconsumed and blames the next stale reject on the signer
+- stacks fake DOM after a systematic length-band or prefix miss
+- translates a Chaos or custom VM before locating the cipher by public constants
+- reopens collect reverse because a geometry or rate-limit code fired, or retries verify on a one-shot sess
+- uses a sibling that still returns data after the gating token is deleted as the risk-control oracle
+- lets caught replay divergence recover validity or counts post-invalid calls as a matched prefix
+- treats complete monitored input replay as complete host equivalence, or a closed local field chain as server scoring proof
+- invokes destructive VM readers for snapshots, guesses widths to match outputs, or treats a function name as a breakpoint identity
+- turns completed contract probes into equal behavior or hides known remaining differences
+- replaces observed numeric/rounding semantics with convenient approximations or clamps inconsistent timing to claim native navigation
+- discards failed rounds from a fixed acceptance denominator or generalizes one target's token transport slot

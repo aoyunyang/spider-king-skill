@@ -106,7 +106,14 @@ class ScaffoldPathSafetyTests(unittest.TestCase):
                 )
 
             self.assertEqual(outside.read_text(encoding="utf-8"), "outside-original\n")
-            self.assertEqual(linked.read_text(encoding="utf-8"), "outside-original\n")
+            self.assertTrue(os.path.samefile(outside, linked))
+            self.assertGreater(linked.stat().st_nlink, 1)
+            try:
+                alias_text = linked.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                alias_text = None
+            if alias_text is not None:
+                self.assertEqual(alias_text, "outside-original\n")
 
     def test_failed_atomic_replace_preserves_existing_file_and_cleans_temp(self) -> None:
         with TemporaryDirectory() as directory:

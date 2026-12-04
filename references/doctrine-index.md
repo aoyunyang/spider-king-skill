@@ -51,6 +51,9 @@ These are transfer rules, not site notes.
 - [Doctrine 40: Same-world consistency before slot rewrite](#doctrine-40-same-world-consistency-before-slot-rewrite)
 - [Doctrine 41: Protocol profile is not viewport spoof](#doctrine-41-protocol-profile-is-not-viewport-spoof)
 - [Doctrine 42: Issued challenge artifacts must be consumed](#doctrine-42-issued-challenge-artifacts-must-be-consumed)
+- [Doctrine 43: Issued text-captcha bytes are a decode helper, not a captcha-platform](#doctrine-43-issued-text-captcha-bytes-are-a-decode-helper-not-a-captcha-platform)
+- [Doctrine 44: Login cookies ride the first document request](#doctrine-44-login-cookies-ride-the-first-document-request)
+- [Doctrine 45: Worker range-split POW is a local named digest, not a signer](#doctrine-45-worker-range-split-pow-is-a-local-named-digest-not-a-signer)
 - [Related references added for dual writers and local challenge executors](#related-references-added-for-dual-writers-and-local-challenge-executors)
 
 ## Doctrine 1: Trust the wire, not the page text
@@ -93,10 +96,12 @@ Minimum standard for suspicious helpers:
 Node eval of a harvested digest file is a different environment, not a second browser sample.
 A hasher-internal eval of recovered R is a side-effect bomb, not a second sample; stub it. hashlib ascii and digit-byte dual miss on a frozen timestamp keeps the bundled helper.
 A statement-split named RSA, JSBN, or JSEncrypt helper is still PKCS#1 until padding and concat miss. Freeze the pad string before gold-token policy: random type 2 makes inequality expected, a proved constant PS makes equality a valid oracle, and textbook raw is a different writer.
+WASM `i32.const` immediates are signed LEB128; a Python encrypt/decrypt self-roundtrip is not wasmtime or `WebAssembly.instantiate`.
 
 ## Doctrine 4: Narrow exceptions stay narrow
 
 If only one page needs a special `User-Agent`, or only one request needs a rotated cookie, encode that exception explicitly.
+An exact application-layer UA is page-local; keep TLS on the installed impersonate chrome major and do not copy that UA onto sibling pages.
 Do not poison the entire collector with a fake "browser-only" conclusion.
 
 ## Doctrine 5: Automation is not an acceptable crutch
@@ -123,6 +128,8 @@ When local output and live output disagree, treat the mismatch as evidence:
 - compare environment branches
 - compare Node eval of a harvested digest against the browser branch rather than treating Node as the oracle
 - Node eval of recovered R is not an environment sample; stub eval and timers because `require` exists there
+- a Python WASM self-roundtrip is not the engine sample; compare wasmtime or `WebAssembly.instantiate`
+- jsdom or Node `WebAssembly` is another realm; host-import tables can differ, so that ciphertext is not the site oracle
 
 Do not hand-wave the mismatch away as "probably browser-only".
 
@@ -168,6 +175,7 @@ Some targets get harder after you touch them.
 - if hooking changes the failure mode, treat that as evidence that your tooling is perturbing the target
 - wrapping the product cookie setter on a mint host can poison the artifact even when the wrapper is observe-only
 - when page-world observation stays observer-toxic, upgrade debugger-trace means with `references/silent-value-capture-playbook.md` instead of widening hooks
+- wrapping global `Function.prototype.apply` or `call` can kill the page VM so controls never render; that is observer effect, not a missing writer
 - a dead `!==` around one `Function("debugger")` does not make attach safe
 
 Do not confuse hook-induced breakage with proof that the site is "browser-only".
@@ -184,6 +192,9 @@ When a cookie gates replay, prove where it came from:
 
 Do not hardcode a rotating business cookie before proving its writer and refresh path.
 
+The stored jar and the outbound `Cookie` header are different artifacts. On a non-standard-port origin, `cookies.set(domain=host)` or `domain=host:port` can drop Cookie; send the explicit header and trust the wire.
+
+
 ## Doctrine 12: Packet framing and crypto are separate contracts
 
 When a target uses encoded URL params, encoded form bodies, encrypted responses, or environment-bound cookies from the same page family, do not collapse everything into "the AES" or "the sign".
@@ -195,6 +206,7 @@ When a target uses encoded URL params, encoded form bodies, encrypted responses,
 - if the decrypted response does not start at byte zero, treat prefix stripping and payload anchoring as part of the protocol, not parser cleanup noise
 - if a key looks indirect, wrapped, or masked, recover the key-normalization step before blaming the AES mode or padding
 - a named AES/GCM/WASM export can avalanche and still use packed keys, a non-textbook frame, XOR/end, or an inner-field PRNG; the primitive name is not the wire
+- ciphertext may be one byte longer than plaintext when a random prefix is part of the frame; signed LEB128 immediates and `i32.rem_u` beat little-endian u16 reconstructions
 
 Do not call crypto solved until framing, state dependency, and payload extraction are also locally reproducible.
 
@@ -207,6 +219,7 @@ It can be part of the protocol contract.
 - one working filename pattern does not prove the whole list uses that pattern
 - a visible pager can hide a route cutoff where static pages become `/ui`, Ajax, or another endpoint family
 - the collector should prefer live next-page targets over guessed page arithmetic once a route pivot is suspected
+- page 1 cannot choose a plaintext join when two templates are identical at index 1; disambiguate on a later page before calling it a route pivot
 
 Do not call pagination solved until later pages are replayed through the same collector logic.
 
@@ -242,6 +255,7 @@ A fresh cookie from a public warm-up, current-user, or bootstrap route may prove
 - do not keep blaming the signer when the failure mode is a route-specific permission denial
 
 Do not confuse "I have a new session" with "this session is authorized for the business method I care about."
+A bootstrap or anonymous token `200` proves mint, not the target business POST. The first business hit of a new session may still be a challenge after mint.
 
 ## Doctrine 14C: Enumeration and hydration are separate contracts
 
@@ -263,6 +277,7 @@ Use an embedded browser-like runtime such as `iv8` only for the narrow part that
 - if the target still needs full rendering, gestures, canvas noise, or live browser state on every request, the runtime is still an analysis instrument, not proof that delivery is solved
 
 Do not let a local runtime quietly become browser automation with fewer tabs.
+Python owns live HTTP. The host may emit sensor, PoW, or cookies. Chrome DevTools RPC or page-driving is not an embedded-runtime delivery path.
 
 ## Doctrine 16: Probe chains reveal the missing surface
 
@@ -281,11 +296,16 @@ Some targets block the clean baseline before signer, cookie, or decode logic is 
 
 - TLS fingerprint, ALPN, HTTP version, UA family, and route choice can decide whether the application contract is reachable at all
 - copied HTTP headers do not clear a gate that is decided by ClientHello or HTTP/2 profile before normal request semantics exist
+- an exact application-layer User-Agent on one page is not ClientHello drift; keep TLS on the installed impersonate major
 - JA3 or JA4 are summary indicators; compare the underlying ClientHello, ALPN, and H2 behavior before cargo-culting one hash
 - when one browser family randomizes extension order or GREASE, preserve the family behavior or raw field profile instead of freezing one unstable summary value
 - if stdlib clients die at H2 reset, timeout, or early disconnect while an impersonated transport passes, solve admission first and keep the exception narrow
 - one landing route may be challenged while a sibling auth or data route remains usable; verify route-local policy before reversing the wrong fight
 - prefer the closest transport family or narrow adapter before hand-patching a distant default stack one field at a time
+- a debug-browser 403 on a direct URL is a transport-control result until that same URL and input are compared on a stdlib client and the installed curl impersonate; business success on the impersonate does not start sensor work or a browser swap
+- negotiated `http_version` follows libcurl `CURL_HTTP_VERSION`: `2` is HTTP/1.1, `3` is HTTP/2, and `30` is HTTP/3; do not read the integer as the protocol generation
+- one document's HTTP/2 reset does not downgrade every later route; lock the business request to the negotiated version that admitted it and refuse a silent change
+- an impersonate profile's default Client Hints can name a different OS than the User-Agent you set; pass the raw header dict and do not rebuild it through `urllib`
 
 Do not blame signer or cookie logic for traffic that never cleared transport admission.
 
@@ -296,6 +316,7 @@ Do not over-solve a hostile runtime when one explicit artifact is enough.
 - if a bootstrap runtime exposes a stable getter after synchronous init, call it before patching every later timer or DOM gap
 - if the script self-submits via XHR or fetch, intercept the outgoing body and headers locally instead of emulating every opcode
 - if a public multi-arity WASM/JS export already returns wire-shaped I/O, harvest that oracle before rebuilding inner AES/GCM
+- a failed `defineProperty` on a non-configurable WASM export is not proof the export was unused; assignment and `Proxy` replacement fail the same way; dump `WebAssembly.Module` bytes or call the export with its pointer-and-length convention
 - preserve scheduler semantics: use execution paths that keep timers, microtasks, and request hooks alive
 - patch the smallest faithful boundary and let structural errors propagate; a catch-all that hides recursion or state corruption is sabotage
 
@@ -333,6 +354,11 @@ When a verifier mixes requests, hashes, images, and behavior, force the problem 
 - attach an independent proof to each surface: raw responses, fixed-input tests, visual QA, and replay proof
 
 Do not let a perception or behavior failure masquerade as a signer bug.
+
+The same reject string is not one layer. Replay one previously accepted page before reopening the cipher, and stop if that control fails too.
+
+When check and login both carry a point, the bind is exact `JSON.stringify` of a scaled-float geometry. Decrypt the accepted check ciphertext; do not re-encode a rounded `x`. A geometry reject is not a collect miss.
+
 
 ## Doctrine 21: Weak enforcement is evidence, not absolution
 
@@ -405,6 +431,7 @@ Split verifier failure surfaces explicitly:
 - environment risk: exit reputation, automation marks, consecutive rejects, profile age
 
 A structurally valid transcript can still fail after the environment score collapses. Change the environment surface on purpose; do not hide that work inside track search.
+A human browser document `200` on the same exit does not prove protocol admission. Do not label every protocol `403` as `egress-gated` while session, challenge, identity-oracle, or cached-deny surfaces are untested.
 
 ## Doctrine 27: Two surfaces to confirm, one to suspect
 
@@ -526,9 +553,16 @@ Split precursor accept, verifier gateway accept, server grant presence, and busi
 
 - verify/report `200` or envelope success can still leave the business route challenged
 - server grants are parsed from the grant response, not invented
+- raw hex 200 is not a grant; decrypt with the session key before classifying
+- missing `status` can make an interceptor return the full response object so `e.data` is ciphertext
+- a Python-accepted replay that aborts the page route is not a business pass; fulfill the body into the page
 - consumed challenge ids are invalid ablation oracles
+- challenge-refresh POST `200` is gateway accept, not business pass; replay the original business request after consuming the tuple
+- challenge or sensor `success`, and a clearance bit that flips or stays unsolved, are not the business pass; only the protected route's origin business body is. A flipped bit with an edge deny is still a fail. An unsolved bit with an origin business body is a pass
+- a helper `201` or `success` with empty `Set-Cookie` while its log says `hold` is not an origin pass; the hold-or-send decision lives only in `references/anti-bot-class-playbook.md`
+- an edge HTML denial, a gateway JSON forbidden, and a business error JSON are three layers, not one wall
 
-Read `references/verifier-replay-playbook.md` and `references/failure-surface-taxonomy.md`.
+Read `references/verifier-replay-playbook.md`, `references/failure-surface-taxonomy.md`, and `references/anti-bot-class-playbook.md`.
 
 ## Doctrine 39: Ownership before rewrite
 
@@ -538,6 +572,10 @@ Label decisive fields `python-owned`, `host-owned`, or `server-owned` before por
 - same field names at different request sites are different slots by default
 - script versions are round facts, not skill constants
 - one slot may still contain layered sub-ownership (pure compute plus lifecycle state)
+- isolated-world `input.value` is not SPA-model ownership; Python owns plaintext
+- evaluate or injected XHR is not the page-world signer; harvest the in-page transport
+- do not freeze managed-profile cookies into a jsdom replica to resign
+
 
 Read `references/parameter-ownership-playbook.md`.
 
@@ -583,6 +621,42 @@ When a verifier issues an image, token, or puzzle before later pages:
 - search the full canvas and a piece-sized four-edge rectangle before blaming the scorer
 
 Read `references/challenge-state-envelope-playbook.md` and `references/verifier-replay-playbook.md`.
+
+A semantic verify-fail can also roll the cursor back to a restart-page contract. Reset there. Do not keep POSTing the failed page index.
+
+## Doctrine 43: Issued text-captcha bytes are a decode helper, not a captcha-platform
+
+Split three visual families before choosing a helper:
+
+- geometry oracle (gap box, click order, slide track): drag origin is box `x1`; OCR/captcha-platform is diagnostic only and never collector runtime
+- CSS-stacked list glyphs: reconstruct hide-class and in-flow x; do not OCR sprites
+- issued image bytes that **are** the verify answer: local deterministic visual decode is a response-decode helper, like a font map. Python owns HTTP. Remote captcha-platform clients stay banned.
+
+Do not whitelist latin-only OCR on a mixed-script, case-sensitive oracle. Do not POST empty or punctuation decode. Retry case or lookalike errors on a new issued image.
+
+Read `references/response-decode-playbook.md` and `references/local-challenge-executor-playbook.md`.
+
+## Doctrine 44: Login cookies ride the first document request
+
+A server login redirect is decided before page JavaScript runs.
+
+- the first document `Cookie` header is the gate
+- `initScript` `document.cookie` is too late for that gate
+- a later `document.cookie` read that looks logged-in does not prove the challenge document loaded
+
+Read `references/cookie-provenance-playbook.md` and `references/tool-playbook.md`.
+
+## Doctrine 45: Worker range-split POW is a local named digest, not a signer
+
+When workers shard a numeric search for a digest prefix:
+
+- N workers are range slices, not N algorithms
+- an obfuscated worker that calls a named digest is still that digest
+- rewrite the search in Python; do not keep `Worker` in the collector
+- echo issued binders the consume POST sent even if the worker never read them
+- leftover async workers can 403 a prefix-valid answer on a new uuid
+
+Read `references/local-challenge-executor-playbook.md`, `references/challenge-state-envelope-playbook.md`, and `references/crypto-patterns.md`.
 
 ## Related references added for dual writers and local challenge executors
 

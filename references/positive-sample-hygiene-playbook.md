@@ -142,6 +142,8 @@ If URL, roundKey, or identity cookies disagree, stop calibration and return to t
 - do not inject broad hooks just to "make capture easier" on the only positive path
 - do not mix grants from a success round into a later failed round
 - do not call a sample complete when the downstream consumer is missing
+- do not collapse exit-IP risk into algorithm failure, or algorithm failure into IP death, because a human page opened
+- do not treat a frozen host seed (canvas or equivalent) across claimed-new mints as a new visitor
 
 ## Delivery notes
 

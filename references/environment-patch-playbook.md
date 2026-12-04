@@ -44,6 +44,8 @@ Use this file when extracted logic runs in a local runtime but outputs still dif
 - `Proxy` leaks on live collections or freshly created elements
 - `Function.prototype.toString` camouflage applied to the wrong `Function` object
 - named function expressions used as integrity preimages; installing them on `window` changes `typeof window[name]` and poisons toString-based decoder offsets
+- `Error.stack` path leaks; scrub leaked paths only, do not rewrite every frame to `:1:1`
+
 
 ## Working method
 
@@ -169,6 +171,11 @@ Never promote a medium API stub above a proved fatal native-surface gap.
 
 ## Verification rule
 
+When fixed-input runtime parity is the unresolved issue, use
+`references/runtime-differential-proof-playbook.md`: validate the comparator,
+then probe the identified contract in reference/raw/patched arms. Keep repaired
+behavior and known differences separate; completed probes are not equal probes.
+
 Loading success is only a milestone.
 A helper that no longer throws can still emit an empty, downgraded, or structurally wrong artifact.
 
@@ -227,6 +234,9 @@ If the runtime can replace one instance method and skip your patch, that patch s
 - blaming crypto before checking environment-sensitive branches
 - Never auto-stub real builtins (Function, Object, Array, Promise, Symbol) via capitalised-name Proxy factories; this breaks Function.prototype.call.bind and poisons fingerprint SDKs
 - treating a host-call heat list as mixer input, or stacking a Chrome-only replica into jsdom after that replica already matched in page world
+- rewriting every `Error.stack` frame to `:1:1` instead of scrubbing leaked paths
+- freezing managed-profile cookies into the local replica after page-world harvest already matched
+
 - wrapping Node `Function.prototype.toString` and believing a STYLE/FTS dump, or `defineProperty` on live jsdom CSS index slots
 - binding a named function expression onto `window` to "complete" the host. A named function expression is not a `window` property. Integrity or string-table offsets that hash `fn.toString()` plus the function name can require `typeof window[name] === "undefined"`; assigning the function onto `window` changes the offset and collapses decoder `charAt` starts. Leave the name off `window` unless live page-world evidence shows it is actually installed
 - `Proxy` on `matchMedia` returns, `form.elements`, freshly created `img`/`div`, or `Uint8Array` to log gets

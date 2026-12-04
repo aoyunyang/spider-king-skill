@@ -65,7 +65,7 @@ Pass conditions:
 Use `references/forward-testing-playbook.md` for the execution contract. The validator does not call a model or arbitrary command: it verifies an already-produced report, its current `SKILL.md`, package, and official-suite hashes, every response artifact, and each independent route/conclusion judgment.
 
 - `scope=smoke` may cover a deliberate subset and is reported as smoke evidence only
-- `scope=full` must contain all 191 unique official tasks before it can be reported as a full pass
+- `scope=full` must contain all 208 unique official tasks before it can be reported as a full pass
 - runner and reviewer identities must differ; both contexts must be fresh and the review must be explicitly independent
 - every route and conclusion judgment needs an exact excerpt found in the referenced response file
 - response files stay under the report directory and must not be symlinks, reparse points, hard links, or path escapes
@@ -93,6 +93,7 @@ After a successful job, preserve only the reusable lesson:
 - preserve family-triage lessons and observer-effect lessons as generic routing rules
 - preserve shell-versus-data lessons as render-contract rules, not "the HTML looked empty on site X"
 - preserve success-flag lessons as response-validation rules, not one vendor's `errorCode`; outer accept or status can mean the request was processed while an inner result or fail count still rejects
+- preserve forged-helper-ack lessons in `references/anti-bot-class-playbook.md` only: helper `201` or `success` with empty `Set-Cookie` while the log says `hold` is not admission; do not restate the hold-or-send decision in other playbooks
 - preserve symptom-versus-root-cause lessons: a visible slider, SMS wall, or verifier page can be downstream presentation of missing trust or bootstrap state, not the first gate to attack
 - keep fixed-input validation habits, not endpoint trivia
 - preserve server-issued-state lessons as inventory, scope, expiry, and refresh-path rules, not copied session ids or challenge configs
@@ -139,6 +140,10 @@ After a successful job, preserve only the reusable lesson:
 - preserve native-package lessons: a native adapter must retain pooled session behavior, hard timeouts, bounded bodies, typed diagnostics, wheel provenance, and clean-environment loading
 - preserve bootstrap-collapse lessons as issuance-versus-consumption rules: inject or refresh server-issued state only as far as replay truly requires, not as far as the original page happened to go
 - preserve session-admission lessons: a minted cookie or current-user success may prove bootstrap reachability without proving business permission
+- preserve first-of-session-challenge lessons: challenge POST 200 is not business 200; replay the same request on the new jar; remint re-opens first-hit
+- preserve cdn-cached-deny lessons: HIT without origin plus deny HTML is poison cache only when the object is stored (`Age` or cacheable). No `Age` plus `no-store` is `live-edge-deny`, not a cooldown or URL dodge
+- preserve business-identity-oracle lessons: HTTP 200 must match requested route/date/schema; bootstrap or sibling 200 is not the target POST
+- preserve fingerprint-clone-across-mints lessons: frozen host seed is not a new visitor; wait or skip-complete is not reverse
 - preserve issuer-replayability lessons: replay one captured issuance payload before rebuilding the issuer from scratch, so you know whether live regeneration is actually required
 - preserve auth-grant-versus-session lessons: a success envelope, redirect handle, or ticket may still need post-auth session materialization before business access works
 - preserve context-layer lessons: authentication session and active tenant, shop, org, or workspace context can be separate mutable layers with different concurrency implications
@@ -192,6 +197,9 @@ After a successful job, preserve only the reusable lesson:
 - preserve challenge-generated cookie, storage, and token lessons as bootstrap-state rules, not copied values or browser profiles
 - preserve challenge-runtime lessons as getter or egress harvest rules, scheduler-preservation rules, bypass routing rules, and error-class-specific patching rules
 - preserve intercept-versus-rebuild lessons: if the runtime already emits the final encrypted body, wrapped payload, decisive headers, or a public multi-arity export with wire-shaped I/O, record that harvest boundary and Python replay path instead of romanticizing a full inner-crypto rebuild; WASM/WAT dumps stay evidence, not collector runtime
+- preserve WASM-immediate and engine-oracle lessons: `i32.const` is signed LEB128, opcode `0x70` is `i32.rem_u`, and a Python encrypt/decrypt self-roundtrip is not wasmtime/`WebAssembly.instantiate`
+- preserve non-configurable WASM-export lessons: `defineProperty` on `Instance.exports.encrypt` can fail; dump `WebAssembly.Module` bytes or wrap the constructor/getter
+- preserve application-UA versus impersonate lessons: a last-page exact application User-Agent is a page-local exception; keep TLS on the installed curl impersonate chrome major and do not reopen ClientHello reverse
 - preserve shared envelope lessons as packet-family rules: version, checksum, custom alphabet, state-derived prefix, inner cipher, and payload anchor
 - preserve sibling-route family lessons: once one route in a packet family is solved, probe adjacent list, detail, download, and export methods before hunting fresh crypto
 - preserve full-request serialization lessons as canonical-input rules: query order, empty fields, and encoding can be part of the contract
@@ -215,6 +223,7 @@ After a successful job, preserve only the reusable lesson:
 - preserve same-vendor dual-face lessons: a mintable non-final bootstrap response and a hard interstitial with a different probe asset are different doors
 - preserve page-bound submit-token lessons: current-document tokens only; HTTP 200 with an empty body is not a grant
 - preserve shared-profile occupancy lessons: parking the last Chrome tab is not a user-data-dir release; do not relaunch a second family against the same profile
+- preserve debug-browser transport-control lessons: compare the same URL on stdlib and the installed curl impersonate before sensor reverse or a browser swap; libcurl `http_version` `2` is HTTP/1.1 and `3` is HTTP/2; one document HTTP/2 reset does not downgrade the site; collector stop and edge admission are different gates; only an origin business body passes, whether or not the clearance bit flips; keep edge HTML denial, gateway JSON forbidden, and business error JSON as three layers; after one origin pass, diff sent versus held challenge posts before fingerprint fields; leave the one-job candidate task-local
 - preserve Date.now lessons as a wire test: extra local clock or PRNG bytes are decoy until they appear on the request; a server-issued clock that is also sent is preimage; freeze that clock only at the observed writer, including a signer argument or query clock field, and treat a quieter Date.now or inner Date sibling as not that writer until proved; native Date.now can still select round constants without being the request clock
 - preserve public-writer-arg lessons: hook the public writer arguments before guessing concat from route names, leftover sibling fields, or debug-UI `"GET " + url + "?"` concatenations
 - preserve rotating-source extract lessons: extract the public function by structural anchors rather than frozen ident maps; do not vendor a per-fetch obfuscated bundle as the collector signer; a public function that already mints in a tiny local vm does not justify an inner Huffman/XOR port or an iv8 escalation
@@ -281,7 +290,31 @@ After a successful job, preserve only the reusable lesson:
 - preserve webpack-require-sniper lessons: expose `__wpRequire` and call the encrypt export; do not start by completing `$mount`
 - preserve timer-queue lessons: `setTimeout` must not run the callback synchronously; drive with `__drainTimers__`; `setInterval` returns 0 on no-native hosts; `fromCharCode` heat (million vs 0) diagnoses VM entry
 - preserve source-class-versus-ownership lessons: `fixed` / `plaintext` / `local-algorithm` / `server-issued` / `risk-interactive` are origin labels and stay orthogonal to `python-owned` / `host-owned` / `server-owned`
-- preserve visual-oracle-geometry lessons: drag origin is box `x1`, not center; OCR/captcha-platform is diagnostic only and never collector runtime
+- preserve visual-oracle-geometry lessons: drag origin is box `x1`, not center; OCR/captcha-platform is diagnostic only for geometry oracles and never collector runtime; remote captcha-platform clients stay banned
+- preserve issued-text-captcha decode lessons: mixed-script case-sensitive oracles need saturation-mask plus x-gap segmentation and local visual decode, not latin-only OCR or local case flips; empty or punctuation decode must not be POSTed; `image/jpg` Content-Type can still be PNG bytes
+- preserve verify-fail rollback lessons: a semantic verify-fail can reset to a restart-page contract; checkpoint only session-stable accepted pages
+- preserve first-document-cookie lessons: initScript `document.cookie` is too late for a server login redirect; the Cookie header must be on request one
+- preserve screenshot-attach lessons: chrome-devtools `take_screenshot` with `filePath` writes to disk and does not attach the image
+- preserve undefined-placeholder lessons: a visible `token: window.token` that is `undefined` is omitted on the wire and is not a missing signer
+- preserve worker-range-split POW lessons: N workers sharding a numeric named-digest prefix search are one algorithm-portable POW; freeze hash family, preimage concat, prefix or slice, and inclusive bounds; rewrite in Python; do not keep Worker or the obfuscated bundle in the collector; echo consume binders even if the worker never reads them
+- preserve leftover-async-worker round poison lessons: leftover workers or a second issue can 403 a prefix-valid answer on the wrong round key; one issue, one search, one consume, then the next page; that 403 is round poison, not a bad hash
+- preserve empty-or-tiny-200 decoy lessons: HTTP 200 after a cookie or challenge bootstrap is not a grant unless a semantic marker, schema node, or minimum body size holds; pair it with a negative control that lacks the derived cookie
+- preserve one-shot-seed-consume lessons: response Set-Cookie tuples that exist only to mint the next replay cookie must be consumed on that same round; the next business request without that mint is stale-session, not a signer miss
+- preserve length-band-before-fake-DOM lessons: a systematic length-band or prefix miss under a thin stub is host-surface evidence; escalate host fidelity instead of stacking more DOM
+- preserve cipher-locate-before-VM-translation lessons: find TEA/XTEA and similar mixes by public constants and plaintext templates, cache versioned params by script hash, and prove whether `sum` truncates; do not translate the interpreter first
+- preserve captcha-layer-split lessons: signer/collect, visual oracle, POW, one-shot sess, and cooldown are different surfaces; a geometry or rate-limit code is not a collect miss; do not retry verify on a one-shot sess
+- preserve exact-json-bind lessons: a check ciphertext can freeze JSON.stringify of a scaled-float point; login must reuse that exact JSON, not a solver-rounded re-encode; decrypt the accepted check before inventing x
+- preserve host-port-cookie lessons: on a non-standard-port origin, cookies.set(domain=host) can drop the outbound Cookie header; send the explicit header and trust the wire, not the jar
+- preserve skip-envelope-class lessons: a skip-intercept flag can select a different envelope class and a different SM2 pub route than the encrypt path; dual key endpoints are dual writers
+- preserve decrypt-then-localize lessons: raw hex 200 is ciphertext until the session key opens it; classify WAF HTML vs slider vs account vs tamper only after decrypt; do not login-spam after an account-layer reject
+- preserve fulfill-not-abort lessons: a Python-accepted replay that route.abort()s the page request breaks the SPA state machine; fulfill the Python response into the page
+- preserve page-world-signer lessons: evaluate or injected XHR can mint an empty query token; harvest the in-page transport or already-signed URL; do not freeze managed-profile cookies into jsdom to resign; a WAF-gated signer may be relative-URL MAC not body
+- preserve sm2-prefix-oracle lessons: the page may prepend uncompressed 04 to a library ciphertext that omitted it; cross-oracle encrypt A / decrypt B using the page decrypt strip rule; do not freeze one library prefix
+
+- preserve no-token-sibling-oracle lessons: an endpoint that still returns business data after the gating token is deleted is not the risk-control acceptance oracle
 - preserve graded-degrade lessons: import/`NameError` is our bug and must alarm; external timeout may fallback; key responses go to stderr; stdout stays machine JSON
+- preserve same-reject-control-page lessons: one reject string can be plaintext, a host-mutated table, transport identity, or punitive cooldown; replay one previously accepted page unchanged; if that control fails too, stop, because more attempts extend the cooldown
+- preserve page-index-template-collision lessons: two plaintext joins can be identical at index 1; freeze the template only after a later index diverges; do not retune the cipher between those pages
+- preserve wasm-realm-oracle lessons: assignment and `Proxy` replacement of a non-configurable export fail the same way as `defineProperty`; jsdom or Node `WebAssembly` is another realm, so its ciphertext is not the site oracle
 - prefer new root-level generic references over new site-specific case files
 - add helper scripts only when they improve many future jobs, not just one target

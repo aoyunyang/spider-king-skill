@@ -13,6 +13,7 @@ Use this file when the target wraps logic inside a custom VM, bytecode interpret
 - [Compile snapshot versus call trace](#compile-snapshot-versus-call-trace)
 - [Feed-cut pattern](#feed-cut-pattern)
 - [Reverse-trace log method](#reverse-trace-log-method)
+- [Stateful reader and consumer evidence](#stateful-reader-and-consumer-evidence)
 - [Gated handler logging](#gated-handler-logging)
 - [ALU-overlap algorithm ID](#alu-overlap-algorithm-id)
 - [Instrumentation health gate](#instrumentation-health-gate)
@@ -45,6 +46,7 @@ Order:
 2. prove where that exit becomes visible (transport egress, state write, exported function return)
 3. only then chase inputs, host reads, or internal stages that feed that exit
 4. stop at the smallest boundary that rebuilds the exit for protocol replay
+5. if a named cipher is inside the VM, locate it by public constants (`0x9E3779B9`, mix shape, plaintext templates) and cache versioned params; do not translate the interpreter first
 
 Do not start from opcode centers and walk outward hoping a signer appears.
 
@@ -101,6 +103,7 @@ Wrong entry type is a method error, not an algorithm failure.
 5. classify anti-bot class with `references/anti-bot-class-playbook.md` and obey its observation allow/deny table
 6. test the smallest closer-to-browser local execution path before full VM recovery
 7. if output drift looks host-semantic, sniper-patch observed reads before opcode work (`references/environment-patch-playbook.md`)
+7b. if an opcode prefix already matches the browser but the encrypted payload or server still fails, stop opcode dumps; compare document lifecycle, layout, canvas, and WebGL before more interpreter work
 8. if the public boundary is insufficient and a stable stage dispatcher exists, capture ordered stage I/O before individual opcodes
 9. preserve one complete run as an atomic capture; use `references/opaque-runtime-profile-playbook.md` when ports depend on opaque blocks
 10. avoid full VM recovery unless the protocol truly depends on it
@@ -119,6 +122,7 @@ When observation yields method/property heat summaries (silent-value cards, inst
 | standard digests or custom names | high | stop chasing opcodes; use public I/O + host bootstrap / sniper env patch |
 | interceptor-dominated XHR/fetch mutation | any | feed-cut at the transport boundary before decompilation |
 | protobuf `serializeBinary` / wasm `encode(i32,i32)` / public codec exports | any | stop opcodes; freeze hex I/O and replay the encoder |
+| small wasm `encrypt` / `decrypt` export | any | dump module bytes; decode signed LEB128; engine oracle (`wasmtime` / `WebAssembly.instantiate`); Python self-roundtrip is not proof |
 | dense `slice` / `charCodeAt` / `fromCharCode` word-packing heat | low | word-packing feed-cut (`references/hook-techniques.md`), then TEA-family ID if ALU constants appear |
 | `fromCharCode` heat in the millions | any | VM entered and is rebuilding strings; snapshot compile bodies / public I/O |
 | `fromCharCode` heat stays 0 after the supposed entry | any | VM never entered; fix init/registration/timer drain before more host cosmetics |
@@ -163,6 +167,43 @@ When logs or traces are large, do not read them top-down.
 5. discard uncorrelated high-volume noise; prefer request-id-bound lines
 
 This is usually faster than forward opcode tours.
+
+## Stateful reader and consumer evidence
+
+Use this only after exit-first work leaves a concrete field dependency unknown;
+the complete differential method is `references/runtime-differential-proof-playbook.md`.
+
+- Join serializer calls to the actual preceding writer event using monotonic
+  event positions. API-input cursor, writer index, register number and bytecode
+  bit position are distinct coordinates. Same cursor/value alone is not a join.
+- Writer-entry arguments do not establish a committed write. Confirm a later
+  consumer or post-write state. Track array identity and mutation separately:
+  changing a member may never call the register writer again.
+- Inspect captured own descriptors and closure state rather than invoking VM
+  readers, getters, create/concat or queue shifts for convenience. These may
+  update caches, consume operands or destroy evidence. Missing descriptors are
+  unknown; do not substitute undefined or invoke an accessor to fill the gap.
+- Check the live operand source before decoding: encrypted bitstream and
+  already-decoded operand queue are separate execution paths. Snapshot queues
+  before destructive consumption; infer width from the actual handler, not the
+  width that happens to match. Preserve unaligned bit offsets and incremental
+  decoder key/state updates. Output key, decoder key and random seed can differ.
+- Dynamic eval can replace a function with another of the same name. Correlate
+  function identity with script/location/generation, rebind necessary breakpoints
+  and deduplicate registrations. A missing pause invalidates that trace claim
+  even if final output still matches.
+- A register container may mutate when read. Derive any post-read cache location
+  from its captured implementation and state, not by searching for the expected
+  number. Verify getter delegation and sentinel/state invariants where relevant.
+- Preserve logical short-circuit behavior; do not read a right operand the
+  original program skipped. Two objectId strings are not an identity oracle;
+  for two actual objects, an isolated strict-identity comparison can witness
+  their loose equality without invoking coercion.
+
+Independently recompute only the supported local operation. Mark captured
+operands, unmodeled getters, unresolved queue construction and execution
+schedule explicitly. Checked writer counts are not a complete detection
+inventory or a percentage of VM recovery.
 
 ## Gated handler logging
 
@@ -250,9 +291,12 @@ If the interceptor never fires on CDP Chrome, check `navigator.webdriver` before
 - touring the outer emulator source after a nested memory image already exposes fixed I/O
 - treating every large obfuscated shell as opcode work before testing a standard-ISA dump
 - trying to devirtualize the whole VM when only one result matters
+- translating a Chaos or custom VM before locating the cipher by public constants and freezing plaintext templates
 - missing side inputs passed into the VM entry point
 - instrumenting opcode handlers before proving the public boundary is insufficient
+- treating a matching opcode prefix as proof the host wall is closed while lifecycle, layout, canvas, or WebGL still diverge
 - chasing opcodes after protobuf `serializeBinary` or wasm `encode(i32,i32)` already rebuilds the body
+- treating a Python wasm encrypt/decrypt self-roundtrip as the engine, or decoding `i32.const` as little-endian u16
 - treating HTML placeholder zeros as business data when the VM never issued XHR
 - wrapping XHR or `toString` on a signature-bound VM because the list request stayed silent under `navigator.webdriver`
 - collecting unrestricted opcode traces when a public-boundary card would unlock the protocol

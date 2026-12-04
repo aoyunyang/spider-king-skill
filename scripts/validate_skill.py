@@ -57,9 +57,9 @@ NEGATED_MARKER_PREFIX_RE = re.compile(
 MAX_ENTRY_NONBLANK_LINES = 280
 MAX_VALIDATION_FILE_BYTES = 16 * 1024 * 1024
 MAX_SELF_TEST_OUTPUT_BYTES = 1024 * 1024
-OFFICIAL_SUITE_TASK_COUNT = 191
+OFFICIAL_SUITE_TASK_COUNT = 208
 OFFICIAL_SUITE_CONTRACT_SHA256 = (
-    "d8a909cb704568aec609a85116d5e48bd4f9f117316851621f9adac8bcced7ec"
+    "809926592f488820cbaedc2e2a6d8007c4ce9a1ed2b34f60eb9d94ea4699dcba"
 )
 TRUSTED_SKILL_ROOT = Path(__file__).resolve().parents[1]
 MarkerGroups = tuple[tuple[str, ...], ...]
@@ -102,12 +102,10 @@ PROFILE_FALLBACK_MARKERS = (
     "不存在时",
 )
 ROOT_SHADOW_DOCUMENTS = (
+    "README.md",
     "INSTALLATION_GUIDE.md",
     "QUICK_REFERENCE.md",
     "CHANGELOG.md",
-)
-ROOT_LANDING_DOCUMENTS = (
-    "README.md",
 )
 VALIDATION_IGNORED_DIRS = frozenset(
     {
@@ -454,6 +452,7 @@ ARTIFACT_RUNTIME_MANIFEST_MARKERS: MarkerGroups = (
     ('"helperlockfiles"',),
 )
 SCRIPT_SELF_TESTS = (
+    ("runtime_differential_lab.py", "runtime_differential_lab_self_test=PASS"),
     ("evidence_normalizer.py", "self_test=PASS"),
     ("transcript_diff.py", "transcript_diff_self_test=PASS"),
     ("practice_lab.py", "practice_lab_self_test=PASS"),
@@ -1557,11 +1556,9 @@ def validate_directory_hygiene(root: Path, result: Validation) -> None:
     for _path, kind, relative in targets:
         result.errors.append(f"{kind} is not allowed in the skill package: {relative}")
 
-    for name in (*ROOT_SHADOW_DOCUMENTS, *ROOT_LANDING_DOCUMENTS):
+    for name in ROOT_SHADOW_DOCUMENTS:
         for path in sorted(root.rglob(name)):
             if is_validation_ignored(path):
-                continue
-            if name in ROOT_LANDING_DOCUMENTS and path.parent == root:
                 continue
             relative = path.relative_to(root).as_posix()
             if path.parent == root:
@@ -2005,7 +2002,7 @@ def validate_forward_testing_contract(
         "forward-testing playbook must keep report validation read-only and model-independent",
     )
     result.require(
-        all(marker in playbook_lower for marker in ("fresh_context", "independent", "smoke", "full", "191", "full_pass")),
+        all(marker in playbook_lower for marker in ("fresh_context", "independent", "smoke", "full", str(OFFICIAL_SUITE_TASK_COUNT), "full_pass")),
         "forward-testing playbook must distinguish fresh independent smoke and full evidence",
     )
     result.require(

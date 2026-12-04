@@ -101,6 +101,38 @@ Counterexamples constrain better when they answer four questions:
 - [Anti-pattern 84: Mount webpack UI instead of exposing require](#anti-pattern-84-mount-webpack-ui-instead-of-exposing-require)
 - [Anti-pattern 85: Run setTimeout callbacks synchronously, or ignore fromCharCode heat](#anti-pattern-85-run-settimeout-callbacks-synchronously-or-ignore-fromcharcode-heat)
 - [Anti-pattern 86: Mix source class with ownership, drag from box center, ship OCR as collector, or swallow import bugs as platform-down](#anti-pattern-86-mix-source-class-with-ownership-drag-from-box-center-ship-ocr-as-collector-or-swallow-import-bugs-as-platform-down)
+- [Anti-pattern 87: Whitelist latin-only OCR or flip case locally on a mixed-script issued captcha](#anti-pattern-87-whitelist-latin-only-ocr-or-flip-case-locally-on-a-mixed-script-issued-captcha)
+- [Anti-pattern 88: Seed login with initScript document.cookie after the first document request](#anti-pattern-88-seed-login-with-initscript-documentcookie-after-the-first-document-request)
+- [Anti-pattern 89: Screenshot to filePath and assume the model saw the captcha](#anti-pattern-89-screenshot-to-filepath-and-assume-the-model-saw-the-captcha)
+- [Anti-pattern 90: Run page Web Workers in the collector, or hunt a signer because a worker exists](#anti-pattern-90-run-page-web-workers-in-the-collector-or-hunt-a-signer-because-a-worker-exists)
+- [Anti-pattern 91: Issue the next POW round while previous workers can still post](#anti-pattern-91-issue-the-next-pow-round-while-previous-workers-can-still-post)
+- [Anti-pattern 92: Treat a Python WASM self-roundtrip or LE-u16 immediates as the engine oracle](#anti-pattern-92-treat-a-python-wasm-self-roundtrip-or-le-u16-immediates-as-the-engine-oracle)
+- [Anti-pattern 93: Wrap non-configurable WASM exports with defineProperty and skip Module bytes](#anti-pattern-93-wrap-non-configurable-wasm-exports-with-defineproperty-and-skip-module-bytes)
+- [Anti-pattern 94: Treat a last-page exact application UA as impersonate-major drift](#anti-pattern-94-treat-a-last-page-exact-application-ua-as-impersonate-major-drift)
+- [Anti-pattern 95: Treat HTTP 200 empty or tiny HTML as challenge success](#anti-pattern-95-treat-http-200-empty-or-tiny-html-as-challenge-success)
+- [Anti-pattern 96: Leave a one-shot seed tuple unconsumed](#anti-pattern-96-leave-a-one-shot-seed-tuple-unconsumed)
+- [Anti-pattern 97: Stack fake DOM after a length-band miss](#anti-pattern-97-stack-fake-dom-after-a-length-band-miss)
+- [Anti-pattern 98: Translate the whole VM before locating the cipher](#anti-pattern-98-translate-the-whole-vm-before-locating-the-cipher)
+- [Anti-pattern 99: Reopen collect reverse because a geometry or rate-limit code fired](#anti-pattern-99-reopen-collect-reverse-because-a-geometry-or-rate-limit-code-fired)
+- [Anti-pattern 100: Use a no-token sibling as the risk-control oracle](#anti-pattern-100-use-a-no-token-sibling-as-the-risk-control-oracle)
+- [Anti-pattern 101: Treat drain() as HTML spec event-loop order](#anti-pattern-101-treat-drain-as-html-spec-event-loop-order)
+- [Anti-pattern 102: Treat script dispatchEvent as trusted, or HTTP inside expose](#anti-pattern-102-treat-script-dispatchevent-as-trusted-or-http-inside-expose)
+- [Anti-pattern 103: Treat injected or evaluate XHR as the page signer](#anti-pattern-103-treat-injected-or-evaluate-xhr-as-the-page-signer)
+- [Anti-pattern 104: Abort the page route after Python replay succeeds](#anti-pattern-104-abort-the-page-route-after-python-replay-succeeds)
+- [Anti-pattern 105: Treat short hex 200 as a grant ticket](#anti-pattern-105-treat-short-hex-200-as-a-grant-ticket)
+- [Anti-pattern 106: Re-encode rounded geometry after check already bound JSON](#anti-pattern-106-re-encode-rounded-geometry-after-check-already-bound-json)
+- [Anti-pattern 107: Login-spam after an account-layer reject](#anti-pattern-107-login-spam-after-an-account-layer-reject)
+- [Anti-pattern 108: Freeze managed-profile cookies into a jsdom signer](#anti-pattern-108-freeze-managed-profile-cookies-into-a-jsdom-signer)
+- [Anti-pattern 109: Treat wait or cooldown as reverse](#anti-pattern-109-treat-wait-or-cooldown-as-reverse)
+- [Anti-pattern 110: Remint per item to dodge a first-hit challenge](#anti-pattern-110-remint-per-item-to-dodge-a-first-hit-challenge)
+- [Anti-pattern 111: Treat sibling or bootstrap 200 as this-route grant](#anti-pattern-111-treat-sibling-or-bootstrap-200-as-this-route-grant)
+- [Anti-pattern 112: Blame the exit IP because a human page opened](#anti-pattern-112-blame-the-exit-ip-because-a-human-page-opened)
+- [Anti-pattern 113: Call skip-complete or reused output a live collector](#anti-pattern-113-call-skip-complete-or-reused-output-a-live-collector)
+- [Anti-pattern 114: Clone a host fingerprint across claimed-new mints](#anti-pattern-114-clone-a-host-fingerprint-across-claimed-new-mints)
+- [Anti-pattern 115: Merge same-named identity fields across hops](#anti-pattern-115-merge-same-named-identity-fields-across-hops)
+- [Anti-pattern 116: Treat opcode-prefix alignment as the host wall closed](#anti-pattern-116-treat-opcode-prefix-alignment-as-the-host-wall-closed)
+- [Anti-pattern 117: Emit high-entropy Client Hints before the server asked](#anti-pattern-117-emit-high-entropy-client-hints-before-the-server-asked)
+- [Anti-pattern 118: Trust a helper success while its log says hold](#anti-pattern-118-trust-a-helper-success-while-its-log-says-hold)
 - [Entry format for new anti-patterns](#entry-format-for-new-anti-patterns)
 - [Final rule](#final-rule)
 
@@ -111,10 +143,13 @@ When you notice yourself thinking:
 - "I can just ship this temporary browser-backed collector"
 - "the cookie looks fresh enough"
 - "the helper loads now, good enough"
+- "the helper returned success, so the sensor posted"
 - "I should jump to a heavier runtime"
 - "I already got page 1 once, let's scale"
 
 stop and match the temptation below before editing more code.
+
+Use the four-field shape only: Temptation, Why it is false progress, Smallest honest next move, Self-check. Do not add `### The tempting shortcut` subsections.
 
 ## Anti-pattern 1: Browser-backed replay dressed up as a temporary collector
 
@@ -1096,136 +1131,144 @@ Smallest honest next move:
 Self-check:
 - did the submit token come from the same document that displayed this challenge?
 
-## Entry format for new anti-patterns
-
-
 ## Anti-pattern 48: Finish each dynamic slot as an independent signature
 
-### The tempting shortcut
+Temptation:
 
-Token A, random B, header C, and behavior blob D each match length and alphabet, so the verify request should pass when concatenated.
+- Token A, random B, header C, and behavior blob D each match length and alphabet, so concatenate them into verify
 
-### Why it creates false progress
+Why it is false progress:
 
-Multi-slot chains share one round world. Slot-local validity can still combine challenge ids, cookies, events, and canonical URLs from different worlds.
+- multi-slot chains share one round world
+- slot-local validity can still mix challenge ids, cookies, events, and canonical URLs from different worlds
 
-### Smallest honest next move
+Smallest honest next move:
 
-Run the same-world gate in `references/parameter-ownership-playbook.md` before another algorithm rewrite.
+- run the same-world gate in `references/parameter-ownership-playbook.md` before another algorithm rewrite
 
-### Self-check
+Self-check:
 
-Do all decisive slots cite one roundKey, one identity snapshot, and one event sequence?
+- do all decisive slots cite one roundKey, one identity snapshot, and one event sequence?
 
 ## Anti-pattern 49: Submit a direct host return as the final wire artifact
 
-### The tempting shortcut
+Temptation:
 
-The local SDK or helper returns the right prefix and length, so paste it into verify.
+- the local SDK or helper returns the right prefix and length, so paste it into verify
 
-### Why it creates false progress
+Why it is false progress:
 
-Stack-sensitive or host-sensitive blocks can embed local paths, `node:internal` frames, or JSDOM fingerprints while checksums still look locally consistent.
+- stack-sensitive or host-sensitive blocks can embed local paths, `node:internal` frames, or JSDOM fingerprints
+- local checksums can still look consistent
 
-### Smallest honest next move
+Smallest honest next move:
 
-Collect-then-patch with block checkpoints and recompute checksums; see `references/opaque-runtime-profile-playbook.md`.
+- collect-then-patch with block checkpoints and recompute checksums
+- see `references/opaque-runtime-profile-playbook.md`
 
-### Self-check
+Self-check:
 
-Did I compare block-level diffs against a clean browser sample, or only the final string?
+- did I compare block-level diffs against a clean browser sample, or only the final string?
 
 ## Anti-pattern 50: Tour the outer emulator after a nested memory image is available
 
-### The tempting shortcut
+Temptation:
 
-The outer script is huge and obfuscated, so deeper opcode or beautify work must be the path.
+- the outer script is huge and obfuscated, so deeper opcode or beautify work must be the path
 
-### Why it creates false progress
+Why it is false progress:
 
-If a nested standard ISA or fixed memory image already owns the transform, outer-shell reading burns days without moving I/O parity.
+- a nested standard ISA or fixed memory image may already own the transform
+- outer-shell reading burns days without moving I/O parity
 
-### Smallest honest next move
+Smallest honest next move:
 
-Dump initialized memory, label I/O regions, and replay with a standard simulator; see `references/jsvmp-analysis-playbook.md`.
+- dump initialized memory, label I/O regions, and replay with a standard simulator
+- see `references/jsvmp-analysis-playbook.md`
 
-### Self-check
+Self-check:
 
-Have I proved the inner entry and output region, or am I still reading loader code?
-
-
+- have I proved the inner entry and output region, or am I still reading loader code?
 
 ## Anti-pattern 51: Treat viewport spoof as a protocol profile
 
-### The tempting shortcut
+Temptation:
 
-Switch the device toolbar or rewrite UA, then reuse the desktop helper path as a mobile solve.
+- switch the device toolbar or rewrite UA, then reuse the desktop helper path as a mobile solve
 
-### Why it creates false progress
+Why it is false progress:
 
-Protocol profiles include scene, Client-Hints, platform, touch/event semantics, geometry, and fingerprint surfaces together. Preview cosplay leaves desktop semantics in place.
+- protocol profiles include scene, Client-Hints, platform, touch/event semantics, geometry, and fingerprint surfaces together
+- preview cosplay leaves desktop semantics in place
 
-### Smallest honest next move
+Smallest honest next move:
 
-Freeze one profile object and make every helper read it; see Doctrine 41 and `references/parameter-ownership-playbook.md`.
+- freeze one profile object and make every helper read it
+- see Doctrine 41 and `references/parameter-ownership-playbook.md`
 
-### Self-check
+Self-check:
 
-Do session headers and host-script surfaces cite the same profileId?
+- do session headers and host-script surfaces cite the same profileId?
 
 ## Anti-pattern 52: Raise verify retries to hide a wrong backend
 
-### The tempting shortcut
+Temptation:
 
-Clean samples pass quickly, but local needs a huge attempt budget, so max retries become the "fix".
+- clean samples pass quickly, but local needs a huge attempt budget, so max retries become the fix
 
-### Why it creates false progress
+Why it is false progress:
 
-Retry count can mask profile mismatch, lifecycle bugs, or the wrong formal backend while producing occasional lucky accepts.
+- retry count can mask profile mismatch, lifecycle bugs, or the wrong formal backend
+- occasional lucky accepts are not a backend proof
 
-### Smallest honest next move
+Smallest honest next move:
 
-Apply the retry contract and soft-reject ladder; compare backends by fresh server acceptance, not by patience.
+- apply the retry contract and soft-reject ladder
+- compare backends by fresh server acceptance, not by patience
 
-### Self-check
+Self-check:
 
-If attempts are far above the clean-sample attempt shape, what owned layer changed?
+- if attempts are far above the clean-sample attempt shape, what owned layer changed?
 
 ## Anti-pattern 53: Pick the formal runtime by local ciphertext equality
 
-### The tempting shortcut
+Temptation:
 
-Two hosts produced the same token bytes once, so that host is formal.
+- two hosts produced the same token bytes once, so that host is formal
 
-### Why it creates false progress
+Why it is false progress:
 
-Correct runtimes can differ byte-for-byte while both being wrong for the server, or one lucky equal string can hide lifecycle drift.
+- correct runtimes can differ byte-for-byte while both being wrong for the server
+- one lucky equal string can hide lifecycle drift
 
-### Smallest honest next move
+Smallest honest next move:
 
-Run the formal backend bakeoff: profile → lifecycle → inputs → state → fresh server accept.
+- run the formal backend bakeoff: profile -> lifecycle -> inputs -> state -> fresh server accept
 
-### Self-check
+Self-check:
 
-Which smoke level and fresh-round gate promoted this backend?
+- which smoke level and fresh-round gate promoted this backend?
 
 ## Anti-pattern 54: Treat HTTP 200 plus a hint or string array as page success
 
-### The tempting shortcut
+Temptation:
 
-The last page returned HTTP 200 and an array, so pagination is done.
+- the last page returned HTTP 200 and an array, so pagination is done
 
-### Why it creates false progress
+Why it is false progress:
 
-A success-class body can still be strings, hints, mixed types, or a shorter marker array. Status and `isinstance(data, list)` do not prove the typed business contract.
+- a success-class body can still be strings, hints, mixed types, or a shorter marker array
+- status and `isinstance(data, list)` do not prove the typed business contract
 
-### Smallest honest next move
+Smallest honest next move:
 
-Keep session, transport, query, and parser fixed. Flip only the hypothesized page-local request profile. Require the typed payload contract, and keep sibling pages on the ordinary profile.
+- keep session, transport, query, and parser fixed
+- flip only the hypothesized page-local request profile
+- require the typed payload contract, and keep sibling pages on the ordinary profile
 
-### Self-check
+Self-check:
 
-Would this body pass the exact item-kind and cardinality oracle, or only `HTTP 200` plus "it was an array"?
+- would this body pass the exact item-kind and cardinality oracle, or only HTTP 200 plus "it was an array"?
 
 ## Anti-pattern 55: Jump to a patched digest because the unsalted standard primitive missed
 
@@ -1600,22 +1643,25 @@ Temptation:
 
 - `Cookies.set(name, value)` with an empty domain is fine because curl will fill the host later
 - keep the session cookie domain-less and bind only the rotating token to the hostname
+- `cookies.set(domain=host)` on a host:port origin is enough because the name appears in the jar
 
 Why it is false progress:
 
 - empty-domain cookies and host-only cookies split the jar
 - `get_dict(domain=host)` can drop the session cookie while a host-only token remains
 - submit or list calls then look signed but are missing identity
+- on a non-standard-port origin, `domain=host` or `domain=host:port` can drop the outbound Cookie header even when set() returned success
 
 Smallest honest next move:
 
 - seed every impersonate-client cookie with the request hostname
 - replace same-name cookies on that host; do not mix empty-domain and host-only writers
 - compare the outbound `Cookie` header, not only `get_dict()`
+- if the jar is empty on a host:port origin, send an explicit Cookie header
 
 Self-check:
 
-- do session and rotating tokens share one request hostname, and does the outbound header carry both?
+- do session and rotating tokens share one request hostname, and does the outbound header carry both, including on a host:port origin?
 
 ## Anti-pattern 71: Treat HTML placeholder zeros as business data when no list XHR fired
 
@@ -1658,12 +1704,14 @@ Why it is false progress:
 Smallest honest next move:
 
 - if the property is configurable, delete it in initScript and recapture the list XHR
+- if that same URL already returns the business oracle on the installed curl impersonate, stop; the debug-browser 403 is transport admission, not a webdriver patch
 - record `launch` vs `attach`; do not pretend the CDP session is a clean user Chrome
 - escalate the baseline host only after that one-variable control still shows fingerprint refusal
 
 Self-check:
 
 - did deleting configurable `navigator.webdriver` make the list request appear before Camoufox was opened?
+- was the same URL compared on stdlib and the installed impersonate before the webdriver delete or a browser swap?
 
 ## Anti-pattern 73: Chase JSVMP opcodes before protobuf serializeBinary or wasm encode I/O
 
@@ -1721,6 +1769,7 @@ Why it is false progress:
 
 - a hook that adds no header, query, cookie, or body slot is not a mutation point
 - if the captured body already equals the visible business fields, there is no extra signer
+- a visible `token: window.token` that is `undefined` is omitted by JSON.stringify or jQuery and is not a missing writer
 - token reverse delays the real next gate, usually transport admission
 
 Smallest honest next move:
@@ -1971,28 +2020,782 @@ Temptation:
 
 - treat plaintext and local-algorithm as one recovery move, or copy source class onto ownership class
 - drag from box center `(x1+x2)/2` because the box looks centered on the gap
-- import an OCR/captcha-platform client into the collector
+- import a remote OCR/captcha-platform client into the collector, or use OCR as the runtime for a gap/click/slide geometry oracle
 - `except Exception` around optional extras so import/`NameError` looks like "platform down"
 
 Why it is false progress:
 
 - source class is origin; ownership class is who may emit the value; mixing them picks the wrong rewrite
 - center origin overshoots by half a gap width
-- OCR is a diagnostic for a visual oracle, never collector runtime
+- OCR/captcha-platform is a diagnostic for a geometry visual oracle, never collector runtime and never a reason to keep page-driving
+- a remote captcha-platform HTTP client is never collector runtime
 - a wide except hides our bugs as vendor outages and leaves stdout polluted
 
 Smallest honest next move:
 
 - label source class and ownership class on separate columns
 - use box `x1` as drag origin
-- keep OCR off the delivery path
+- keep remote captcha-platform clients and geometry-oracle OCR off the delivery path
+- if the issued image bytes themselves are the verify answer, route local visual decode to `references/response-decode-playbook.md`
 - alarm import/`NameError` on stderr; fallback only on typed external timeout; keep stdout machine JSON
 
 Self-check:
 
 - if the optional extra is missing, do I see our bug on stderr, and is stdout still JSON?
+- if I imported an OCR helper, is it a local decode of issued text bytes, or a geometry/platform client?
 
-When a shortcut recurs across more than one job, add it in this shape:
+## Anti-pattern 87: Whitelist latin-only OCR or flip case locally on a mixed-script issued captcha
+
+Temptation:
+
+- the captcha looks alphanumeric, so restrict OCR to `[A-Za-z0-9]`
+- a near-miss differs only by case or a lookalike glyph, so rewrite the string and resubmit the same issued image
+- punctuation or empty OCR still looks "close enough" to POST
+
+Why it is false progress:
+
+- mixed CJK plus case-sensitive alnum is a different oracle than latin-only print
+- the issued image is one-shot; a rewritten guess consumes the round without matching the painted bytes
+- empty or punctuation output is a decode miss, not an answer
+
+Smallest honest next move:
+
+- sniff image magic, drop low-saturation strikethrough, segment on x-gaps
+- use a latin-case classifier for alnum and a rec-only CJK recognizer for CJK
+- reject empty or punctuation decode before POST
+- retry on a newly issued image; do not flip case locally
+
+Self-check:
+
+- would a latin-only charset drop a CJK glyph on a labeled fixture, and did I POST anything that was not a cleaned mixed-script string?
+
+## Anti-pattern 88: Seed login with initScript document.cookie after the first document request
+
+Temptation:
+
+- `navigate_page(initScript=...)` can assign `document.cookie`, so the login session is planted
+- evaluate `document.cookie` after load and treat that as proof the first document was authenticated
+
+Why it is false progress:
+
+- a server login redirect or 401 is decided on the first document HTTP request, before any page JS runs
+- initScript cookie writes are too late for that gate
+- a later `document.cookie` read can look logged-in while the challenge document never loaded
+
+Smallest honest next move:
+
+- put the session Cookie header on the first document request
+- if the browser tool cannot set that header, harvest after a real login navigation or replay from Python with the header
+- route to `references/cookie-provenance-playbook.md`
+
+Self-check:
+
+- did the first document request already carry the Cookie header, or did JS try to write it after the redirect?
+
+## Anti-pattern 89: Screenshot to filePath and assume the model saw the captcha
+
+Temptation:
+
+- `take_screenshot(filePath=...)` saves the captcha, so the model can read the glyphs
+- skip opening the saved file because the tool "took a screenshot"
+
+Why it is false progress:
+
+- chrome-devtools `take_screenshot` with `filePath` writes to disk and does not attach the image
+- a captcha that never entered the model context is not visual evidence
+
+Smallest honest next move:
+
+- omit `filePath` when the model must see the image
+- if a file is required, read that file in a later step that actually loads the pixels
+- route to `references/tool-playbook.md`
+
+Self-check:
+
+- did this turn receive image bytes, or only a path string?
+
+## Anti-pattern 90: Run page Web Workers in the collector, or hunt a signer because a worker exists
+
+Temptation:
+
+- four workers search a range, so the collector must host `Worker`
+- the worker file is obfuscated, so the hash is custom and a signer is missing
+- drop `uuid` / `t` because the worker never reads them
+
+Why it is false progress:
+
+- range-split workers are one prefix-plus-nonce POW, not four algorithms
+- a named digest inside an obfuscated worker is still that digest
+- empty `beforeSend` next to the worker is not a mutation point
+- consume POSTs echoed binders even when the solver ignores them
+
+Smallest honest next move:
+
+- freeze hash family, preimage concat, prefix or slice, and search bounds
+- prove the named digest on a frozen `(secret, answer, prefix)`
+- rewrite the search in Python; Python owns HTTP
+- route to `references/local-challenge-executor-playbook.md`
+
+Self-check:
+
+- does the collector import `Worker` or the page bundle, or only a named digest plus HTTP?
+
+## Anti-pattern 91: Issue the next POW round while previous workers can still post
+
+Temptation:
+
+- click page N+1 as soon as the pager renders
+- retry a 403 by POSTing the same uuid again, or mixing the new page index with the old answer
+
+Why it is false progress:
+
+- leftover `postMessage` can consume or mix a live issued uuid
+- a prefix-valid integer can still 403 on the wrong round key
+- that 403 is round poison, not proof the hash family is wrong
+
+Smallest honest next move:
+
+- one issue, one search, one consume, then the next page
+- keep parallel search inside the local solver, not across HTTP rounds
+- route to `references/challenge-state-envelope-playbook.md`
+
+Self-check:
+
+- can any previous worker still post when the next issue fires?
+
+## Anti-pattern 92: Treat a Python WASM self-roundtrip or LE-u16 immediates as the engine oracle
+
+Temptation:
+
+- Python encrypt/decrypt of a small WASM helper roundtrips, so the port is done
+- decode `i32.const` immediates as little-endian u16 because the bytes look like a short int
+- name opcode `0x70` as `and` or `shr` from a nearby bitwise loop
+
+Why it is false progress:
+
+- `i32.const` immediates are signed LEB128; `41 a9 01` is 169, not 425
+- opcode `0x70` is `i32.rem_u`; `0x71` is `i32.and`
+- a self-inverse Python pair can still miss wasmtime or `WebAssembly.instantiate`
+- ciphertext may be one byte longer than plaintext when a random prefix is part of the frame
+
+Smallest honest next move:
+
+- dump `WebAssembly.Module` bytes
+- decode immediates as signed LEB128
+- accept only the engine export as the oracle
+- route to `references/crypto-patterns.md`
+
+Self-check:
+
+- does wasmtime or `WebAssembly.instantiate` match the Python port on a frozen plaintext?
+
+## Anti-pattern 93: Wrap non-configurable WASM exports with defineProperty and skip Module bytes
+
+Temptation:
+
+- `Object.defineProperty(instance.exports, "encrypt", ...)` failed, so the export was never called
+- skip `WebAssembly.Module` because the export wrap did not fire
+
+Why it is false progress:
+
+- WASM export getters are often non-configurable
+- wrap failure is not a silent-export proof
+- the bytes still exist on `WebAssembly.Module` / `Instance` construct
+
+Smallest honest next move:
+
+- dump module bytes at construct time
+- wrap the Instance constructor or a Proxy getter when the export is sealed
+- route to `references/hook-techniques.md`
+
+Self-check:
+
+- do you have the module bytes, or only a failed `defineProperty`?
+
+## Anti-pattern 94: Treat a last-page exact application UA as impersonate-major drift
+
+Temptation:
+
+- one page needs an exact application-layer User-Agent, so bump the curl impersonate chrome major
+- reopen TLS / ClientHello reverse because the last page returned hints
+- copy that exact UA onto sibling pages
+
+Why it is false progress:
+
+- TLS still locks to the installed curl impersonate chrome major
+- an exact application UA is a page-local request-profile exception, not ClientHello drift
+- sibling pages that already return typed business data should keep the ordinary profile
+
+Smallest honest next move:
+
+- keep TLS/H2 on the installed impersonate major
+- prove the exact application UA with a one-variable type-strict oracle
+- leave sibling pages on the ordinary profile
+- route to `references/page-specific-exception-playbook.md` and `references/transport-pre-gate-playbook.md`
+
+Self-check:
+
+- did the typed oracle flip after one page-local UA change, with TLS left on the installed impersonate?
+
+## Anti-pattern 95: Treat HTTP 200 empty or tiny HTML as challenge success
+
+Temptation:
+
+- the challenged document now returns HTTP `200`, so the cookie or helper worked
+- the body is empty, tiny, or a shell, but status is enough to paginate
+
+Why it is false progress:
+
+- empty, tiny, or shell HTML is a decoy, not a grant
+- status plus a non-empty cookie is not a business oracle
+- the collector then stores challenge chrome as data
+
+Smallest honest next move:
+
+- pair `200` with a semantic marker, schema node, or minimum body size
+- keep the same URL without the derived cookie as the negative control
+- route to `references/decoy-and-real-request-playbook.md` and `references/delivery-gate-playbook.md`
+
+Self-check:
+
+- does the replayed body contain the live identity marker, not only HTTP `200`?
+
+## Anti-pattern 96: Leave a one-shot seed tuple unconsumed
+
+Temptation:
+
+- `Set-Cookie` already put seed values in the jar, so the next GET can reuse them
+- minting the derived replay cookie can wait until later
+
+Why it is false progress:
+
+- those cookies exist only to mint the next replay artifact
+- the next business request without consuming them is a stale session, not a signer miss
+- later rejects then reopen the wrong algorithm
+
+Smallest honest next move:
+
+- consume the seed tuple on that same round, write the derived replay cookie, and clear the seeds
+- route to `references/cookie-provenance-playbook.md`
+
+Self-check:
+
+- is the next outbound request using the derived replay cookie, with the one-shot seeds gone?
+
+## Anti-pattern 97: Stack fake DOM after a length-band miss
+
+Temptation:
+
+- local token is shorter or prefix-divergent, so add more `document` / canvas stubs
+- Node or jsdom almost runs, so keep widening the shim
+
+Why it is false progress:
+
+- a systematic length-band miss is host-surface evidence
+- more fake DOM selects more wrong branches
+- the closer host is the next rung, not a thicker stub
+
+Smallest honest next move:
+
+- compare live versus local length band and prefix first
+- escalate to a closer embedded host such as `iv8` only for those host reads
+- route to `references/embedded-browser-runtime-playbook.md`
+
+Self-check:
+
+- did length band or prefix move after one host-surface change, before more DOM was invented?
+
+## Anti-pattern 98: Translate the whole VM before locating the cipher
+
+Temptation:
+
+- the script is a Chaos or custom VM, so port the interpreter
+- plaintext must wait until every opcode is named
+
+Why it is false progress:
+
+- the public exit is a named cipher plus versioned params
+- delta constants and plaintext templates locate the mix without a full translator
+- interpreter surgery delays a Python rebuild that can cache those params
+
+Smallest honest next move:
+
+- locate the mix by public constants, freeze templates, cache params by script hash
+- keep the probe out of collector runtime after the cache hits
+- route to `references/jsvmp-analysis-playbook.md` and `references/crypto-patterns.md`
+
+Self-check:
+
+- can Python rebuild ciphertext from cached params and a live timestamp without running the interpreter?
+
+## Anti-pattern 99: Reopen collect reverse because a geometry or rate-limit code fired
+
+Temptation:
+
+- verify failed, so collect, eks, or the signer is still wrong
+- retry the same sess until a ticket appears
+
+Why it is false progress:
+
+- structure, visual answer, POW, one-shot sess, and cooldown are different layers
+- a geometry miss after dummy collect still grants is not a collect miss
+- a second verify on a one-shot sess is round poison
+
+Smallest honest next move:
+
+- map the reject onto one layer with `references/verifier-error-localization-playbook.md`
+- mint a fresh round after session-once or cooldown codes
+- keep visual and POW out of the signer
+
+Self-check:
+
+- does the current reject still fire after dummy collect plus the cheap required oracles?
+
+## Anti-pattern 100: Use a no-token sibling as the risk-control oracle
+
+Temptation:
+
+- a low-risk query still returns data, so the token recipe is done
+- skip deleting the gating cookie because the happy path looks fine
+
+Why it is false progress:
+
+- endpoints that ignore the token cannot prove risk-control acceptance
+- a later checked route then dies while the collector keeps scraping the sibling
+- negative control is the proof, not a successful unguarded GET
+
+Smallest honest next move:
+
+- delete the claimed gating token and prove the checked route changes
+- keep unguarded siblings out of the acceptance story
+- route to `references/session-contract-playbook.md` and `references/delivery-gate-playbook.md`
+
+Self-check:
+
+- does the chosen oracle still return business data after the gating token is removed?
+
+## Anti-pattern 101: Treat drain() as HTML spec event-loop order
+
+Temptation:
+
+- call `drain()` and assume microtasks flushed first
+- treat one event-loop helper as HTML spec order
+
+Why it is false progress:
+
+- this host can run timers before microtasks
+- a timer mutation can land before a Promise or `queueMicrotask` writer the signer reads
+- later Python replay then copies the wrong settled state
+
+Smallest honest next move:
+
+- call `drainMicrotasks()` first, then `drain()` only if macrotasks remain
+- route to `references/iv8-runtime-cheatsheet.md`
+
+Self-check:
+
+- did the Promise or `queueMicrotask` writer run before the timer that the artifact depends on?
+
+## Anti-pattern 102: Treat script dispatchEvent as trusted, or HTTP inside expose
+
+Temptation:
+
+- `element.dispatchEvent(new MouseEvent(...))` should look like a real click
+- fetch the next bootstrap URL inside an `expose` callback because the JS already paused there
+
+Why it is false progress:
+
+- script-dispatched events are untrusted; `isTrusted` is true only for host `input.dispatchMouseEvent` or `dispatchPointerEvent`
+- `expose` pauses V8 and holds the GIL, so live HTTP in that callback stalls the isolate
+- the host is a local bootstrap, not a browser HTTP client
+
+Smallest honest next move:
+
+- dispatch trusted input through `__iv8__.input.dispatch*` when `isTrusted` matters
+- fetch in Python first, then inject the resource table or `add_resource`
+- route to `references/iv8-runtime-cheatsheet.md`
+
+Self-check:
+
+- is `isTrusted` true only after host input dispatch, and did Python own the HTTP before `expose` returned?
+
+
+## Anti-pattern 103: Treat injected or evaluate XHR as the page signer
+
+Temptation:
+
+- `page.evaluate` fetch/XHR should mint the same query token as the page
+- wrapping a quieter sibling channel is close enough
+- freeze managed-profile cookies into jsdom and resign
+
+Why it is false progress:
+
+- injected or evaluate XHR can mint an empty query token while the in-page transport still signs
+- a WAF-gated signer may be a relative-URL MAC over VM state, not a body sign
+- names-matched cookies in a local replica are not the page-world signer
+
+Smallest honest next move:
+
+- harvest the in-page transport (axios/XHR/fetch wrapper) or the already-signed URL
+- keep Python impersonate as HTTP owner; page mint is bootstrap only
+- route to `references/patched-helper-playbook.md` and `references/dual-writer-param-playbook.md`
+
+Self-check:
+
+- does the harvested URL carry the live query token, and did evaluate XHR mint an empty one?
+
+## Anti-pattern 104: Abort the page route after Python replay succeeds
+
+Temptation:
+
+- Python already got business 200, so `route.abort()` the page request
+- keep the page from double-submitting
+
+Why it is false progress:
+
+- the SPA state machine never receives the grant body
+- Vue/interceptors then sit in pending or error while Python looks done
+- later page-world harvest sees a broken session, not a protocol miss
+
+Smallest honest next move:
+
+- fulfill the Python-accepted response into the page
+- abort only decoy or telemetry routes, never the grant the page must consume
+
+Self-check:
+
+- did the page interceptor receive the same body Python accepted?
+
+## Anti-pattern 105: Treat short hex 200 as a grant ticket
+
+Temptation:
+
+- HTTP 200 hex looks like a session blob
+- wrap `{data:hex}` because other routes used that envelope
+- skip decrypt because status is 200
+
+Why it is false progress:
+
+- missing `status` can make an interceptor return the full response object so `e.data` is hex
+- short hex is often SM4 of a short JSON plus an SM3 trailer, not a ticket
+- classifying before open mixes WAF HTML, account reject, and tamper
+
+Smallest honest next move:
+
+- decrypt with the current session key/IV
+- localize after open
+- route to `references/response-decode-playbook.md` and `references/verifier-error-localization-playbook.md`
+
+Self-check:
+
+- after SM4-open, is the inner JSON a grant, a short reject, or WAF HTML?
+
+## Anti-pattern 106: Re-encode rounded geometry after check already bound JSON
+
+Temptation:
+
+- solver `x` is close enough; `JSON.stringify` a rounded object for login
+- CSS width is the protocol width
+- a geometry reject means collect is still wrong
+
+Why it is false progress:
+
+- check ciphertext freezes exact `JSON.stringify` of a scaled float
+- login must reuse that same JSON after `token---`
+- widget logical width can differ from CSS width; edge peaks are false
+
+Smallest honest next move:
+
+- decrypt the accepted check ciphertext
+- reuse the recovered JSON; do not re-serialize
+- route to `references/local-challenge-executor-playbook.md` and `references/parameter-ownership-playbook.md`
+
+Self-check:
+
+- does login carry the same JSON bytes the accepted check ciphertext decrypts to?
+
+## Anti-pattern 107: Login-spam after an account-layer reject
+
+Temptation:
+
+- slider passed, so keep posting login until the ticket appears
+- an account-looking message is really a signer miss
+
+Why it is false progress:
+
+- after decrypt, account reject is a different layer than slider, WAF, or tamper
+- tight relogin can blacklist the route while looking like password error
+- isolated-world `input.value` is not the SPA model, so DOM fill is not protocol ownership
+
+Smallest honest next move:
+
+- localize the decrypted inner message
+- stop login loops after account-layer reject
+- own plaintext in Python; do not confuse DOM fill with model ownership
+
+Self-check:
+
+- did I decrypt first, and does the inner message still look like account rather than slider or WAF?
+
+## Anti-pattern 108: Freeze managed-profile cookies into a jsdom signer
+
+Temptation:
+
+- the managed profile already minted cookies, so paste them into jsdom and resign
+- cookie names matched, so the local replica is the signer
+
+Why it is false progress:
+
+- names are not behavior
+- a harvested jar is not a page-world transport harvest
+- Python impersonate still owns HTTP; jsdom resign on frozen cookies drifts the VM MAC
+
+Smallest honest next move:
+
+- harvest the in-page signed URL or transport
+- keep managed-profile mint as bootstrap only
+- route to `references/patched-helper-playbook.md`
+
+Self-check:
+
+- did the local replica mint a new token from current VM state, or only replay frozen cookies?
+
+## Anti-pattern 109: Treat wait or cooldown as reverse
+
+Temptation:
+
+- the route 403s or challenges, so sleep and call that passing the gate
+- a lock file or cool timer looks like a protocol fix
+
+Why it is false progress:
+
+- wait does not recover the missing state transition
+- a later 200 after cooldown can be cache, luck, or a different session
+- pacing is not the reverse
+
+Smallest honest next move:
+
+- name the surface (`first-of-session-challenge`, `cdn-cached-deny`, `live-edge-deny`, `remint-induced-burst`)
+- consume the challenge and replay the same request, or stop feeding a stored HIT deny; a no-Age no-store HIT is live-edge-deny, not a cooldown
+- keep wait as a last-resort egress label, not the reverse
+
+Self-check:
+
+- if I removed the sleep, would the same jar still complete the business oracle?
+
+## Anti-pattern 110: Remint per item to dodge a first-hit challenge
+
+Temptation:
+
+- the first business POST of a session is challenged, so mint a new session for every date or page
+- a new jar feels cleaner than consuming the challenge
+
+Why it is false progress:
+
+- each remint re-opens the first-hit
+- the extra challenges look like a burst and can cache a deny
+- the browser workflow is one admitted session clicking a calendar, not a new visitor per cell
+
+Smallest honest next move:
+
+- consume the first-hit on one jar
+- replay the original business request
+- keep that session across the rest of this collection pass
+- do not freeze the jar across collector processes; that is skip-complete, not continuity
+
+Self-check:
+
+- did a later same-session hit already return business 200 without a new mint?
+
+## Anti-pattern 111: Treat sibling or bootstrap 200 as this-route grant
+
+Temptation:
+
+- anonymous, token, warmup, or search returned 200, so the target POST must be admitted
+- HTTP 200 plus a token-shaped body looks like the collector is done
+
+Why it is false progress:
+
+- mint and warmup are bootstrap
+- a sibling can be ungated while this route still challenges
+- status 200 with the wrong identity is a decoy
+
+Smallest honest next move:
+
+- prove the target POST with a route/date/schema oracle
+- keep sibling 200 as reachability, not grant
+
+Self-check:
+
+- does the accepted body match the requested identity on the checked route?
+
+## Anti-pattern 112: Blame the exit IP because a human page opened
+
+Temptation:
+
+- the webpage loads in a normal browser, so protocol 403 must be the IP
+- or protocol 403, so the IP is banned and reverse can stop
+
+Why it is false progress:
+
+- document 200 is not protocol admission
+- session, challenge, cached deny, and identity oracle can fail on a clean exit
+- environment risk is a surface, not the default explanation
+
+Smallest honest next move:
+
+- if browser and protocol both fail on that exit, then label `egress-gated`
+- if only protocol fails, split session, challenge, cache HIT, and fingerprint clone first
+
+Self-check:
+
+- did I name one non-egress surface and test it before changing nodes?
+
+## Anti-pattern 113: Call skip-complete or reused output a live collector
+
+Temptation:
+
+- the output file already has every date, so skip live and print OK
+- reuse proves the pipeline is stable
+
+Why it is false progress:
+
+- a previous grant is not a current session
+- skip-complete hides whether mint, challenge, and identity oracle still pass
+- cached dump is not fresh generation
+
+Smallest honest next move:
+
+- keep reuse as an explicit cache, never as collector success
+- a live run must mint, admit, and pass the business identity oracle
+
+Self-check:
+
+- did this process issue a fresh admitted target POST, or only reread a file?
+
+## Anti-pattern 114: Clone a host fingerprint across claimed-new mints
+
+Temptation:
+
+- freeze a canvas seed or host constant so the helper is deterministic
+- the cookie names look new, so the visitor is new
+
+Why it is false progress:
+
+- the challenge script may hash that seed
+- identical fingerprints across mints are clones, not new visitors
+- wait will not change a frozen surface
+
+Smallest honest next move:
+
+- rotate only the surfaces the script actually hashes
+- prove the fingerprint field changes across claimed-new mints
+- keep Python owning HTTP
+
+Self-check:
+
+- did the hashed host field change when I claimed a new visitor?
+
+## Anti-pattern 115: Merge same-named identity fields across hops
+
+Temptation:
+
+- several hops expose `id`-like keys, so copy one value into cookie, query, and header
+- normalizing every similarly named challenge id keeps the jar simple
+
+Why it is false progress:
+
+- an initial challenge identifier, a session cookie, and a later client-id header can share a name and still be unequal
+- a proved equality is hop-specific
+- merging by name poisons later submits
+
+Smallest honest next move:
+
+- record each hop's writer, length, and consumer
+- copy a value only along a proved equality
+- route to `references/cookie-provenance-playbook.md`
+
+Self-check:
+
+- did I prove the same bytes occupy every similarly named slot, or only that the names matched?
+
+## Anti-pattern 116: Treat opcode-prefix alignment as the host wall closed
+
+Temptation:
+
+- the first N opcodes match the browser, so the VM and host are done
+- remaining server reject must be cipher or cookie
+
+Why it is false progress:
+
+- opcode prefix can align while document lifecycle, layout, canvas, or WebGL still diverge
+- those host reads enter the encrypted payload
+- more interpreter dumps will not close a graphics or clock gap
+
+Smallest honest next move:
+
+- compare navigation timing, box model, canvas, and WebGL against the live baseline
+- escalate the host surface, not the bytecode tour
+- route to `references/jsvmp-analysis-playbook.md` and `references/embedded-browser-runtime-playbook.md`
+
+Self-check:
+
+- after the opcode prefix matched, did lifecycle or graphics still differ from the live sample?
+
+## Anti-pattern 117: Emit high-entropy Client Hints before the server asked
+
+Temptation:
+
+- send device-memory, architecture, model, and full-version-list on request one so the profile looks complete
+- a later `Accept-CH` list is just documentation
+
+Why it is false progress:
+
+- Client Hints are a negotiation
+- first-request extras are a tell
+- later high-entropy values must still match UA, navigator, and the impersonate capsule
+
+Smallest honest next move:
+
+- start with the low-entropy set the first request would send
+- emit high-entropy hints only after the server asked
+- route to `references/transport-pre-gate-playbook.md`
+
+Self-check:
+
+- did request one omit high-entropy hints until `Accept-CH` or an equivalent asked for them?
+
+## Anti-pattern 118: Trust a helper success while its log says hold
+
+Temptation:
+
+- the local challenge host returned `201` or `{"success": true}`, so the sensor posted
+- the clearance bit stayed unsolved, so the sensor body or the exit is bad
+- a sibling target holds its terminal body, so this target should hold too
+
+Why it is false progress:
+
+- the helper can answer itself and skip egress
+- an empty `Set-Cookie` means the edge did not mint
+- one later business body can slip through while fresh mints still fail
+- a sibling hold policy is not this target's policy
+
+Smallest honest next move:
+
+- compare helper action, real egress, and `Set-Cookie` before any environment or sensor change
+- if the admitted client already repeats the business oracle with the bit unsolved, stop; do not require a sensor cookie
+- if the ready body never left and that stop does not apply, release it once
+- if fresh mints then agree on the business oracle, stop changing the sensor
+- route the decision to `references/anti-bot-class-playbook.md`
+
+Self-check:
+
+- did I stop when the business oracle already repeats with the bit unsolved, and otherwise release a ready body that had never left?
+- did I judge the action field and real egress, rather than a reason string that contains `hold`?
+
+## Entry format for new anti-patterns
+
+When a shortcut recurs across more than one job, add it in this four-field shape only. Do not use `### The tempting shortcut` subsections.
 
 ```markdown
 

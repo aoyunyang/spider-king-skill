@@ -20,6 +20,7 @@ An empty or no-op wrapper is not a mutation point.
 - the candidate blob looks right, but replay only works after moving it to a different header, cookie echo, query param, or wrapper-owned field
 - an interceptor rewrites the URL, skips original send, and rebuilds a different form
 - an empty or no-op `beforeSend` / IIFE is present but the captured body still equals the visible business fields
+- visible object literals include `token: window.token` or other `undefined` placeholders that JSON.stringify or jQuery omit on the wire
 
 ## Working method
 
@@ -39,6 +40,7 @@ An empty or no-op wrapper is not a mutation point.
 - treating a plausible blob as correct while leaving it in the wrong transport slot
 - replaying the VM-native body against the live sibling endpoint after the interceptor reshaped the form
 - treating an empty ajax `beforeSend` IIFE as a missing token writer when the captured body already equals the visible fields
+- hunting a signer for a visible `token` or similar field that is `undefined` in page world and omitted from the captured body
 
 ## Delivery rule
 

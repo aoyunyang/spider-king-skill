@@ -77,6 +77,9 @@ Examples of the pattern (not a vendor checklist):
 - multiple `_rand` / `v` / `sig` slots on load-report, initialize, and verify
 - an inner JSON field named like an HTTP header material
 - page-initial random material versus verify-query random material
+- check `pointJson` versus login captcha field: login must reuse the decrypted check JSON; Python must not invent rounded `x`
+- isolated-world `input.value` versus the SPA model / protocol plaintext
+
 
 Record each by request site:
 
@@ -130,7 +133,7 @@ Before assemble/send, prove:
 1. `roundKey` is identical across precursors, host materials, verify, and grant binding
 2. identity cookies and device/UMID-like tokens agree in the Python jar and every host helper document/cookie string
 3. one behavior/event sequence is fed to every consumer that claims to observe that sequence
-4. any canonical URL/request string used by a signer equals the bytes about to be sent
+4. lock one signer preimage for the request about to be sent. Byte-match the raw query only when the trace hashed that exact query; a canonical or decoded form is a separate proved preimage and must not be swapped with the raw line
 5. no slot was generated from a different challenge, cookie snapshot, or helper process age
 
 If any check fails, stop. Repair same-world consistency before trajectory, packing, or algorithm folklore.
@@ -242,6 +245,9 @@ If only gateway accept is true, the report status is "verifier gateway stage suc
 - treating script version from another project as the current contract
 - calling length/charset matching an algorithm identification
 - mixing ownership layers while judging a single ablation row
+- re-serializing a solver-rounded geometry after check already accepted a different JSON
+- treating isolated-world `input.value` as the page model or protocol plaintext
+
 
 ## Related references
 

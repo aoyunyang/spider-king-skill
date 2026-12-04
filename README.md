@@ -16,15 +16,33 @@
 
 ## 当前版本
 
-**Spider King 8.0**
+**Spider King 9.0**
 
-> 在 7.0 的 Auto Judge 之上，把调试取证扩成可降级的证据角色，并把重放身份、未知风控加路和结论升级收成硬门禁。
+> 在 8.0 的协议优先流程与证据门禁之上，补齐离线运行时差分诊断与回归实验室，让固定样本的输入轨迹、字段因果链、宿主语义和输出差异可以分层验证。
 
 先记住三点：
 
 1. **先判后开工具**：`artifact-only` / `live-target` / `continuation` 由信号决定，禁止先开浏览器再编理由
 2. **调试取证可以降级**：默认仍是 `chrome-devtools` → `js-reverse`。同一宿主已经要做 DP / initiator 时，不要再开第二个 Chrome。没有 attach，或页面钩子有观察者毒性时，用 `silent-value-capture` 补 `debugger-trace`；它不能替代基线，也不能进入最终回放
 3. **重放身份和加路有门禁**：锁已安装的 curl impersonate，不要把更新的线上 Chrome 大版本抄到更低的 impersonate。未知风控先逆被拒绝的那条请求，未证明的额外路线一轮最多一条。Camoufox 仍不是默认
+
+## 9.0 更新了什么
+
+相对 8.0，9.0 增加的是固定样本下的差分证明和回归护栏，不改变 live-target 的串行取证顺序，也不把浏览器运行时带进最终回放。
+
+### 1. 增加运行时差分证明流程
+
+`references/runtime-differential-proof-playbook.md` 规范如何验证记录/回放比较器、定位首个输入差异、检查未监控宿主字段，并把“轨迹有效”“输出一致”“线上业务接受”作为不同强度的结论分别报告。
+
+### 2. 增加离线差分实验室
+
+- `scripts/runtime_differential_lab.py` 提供可重复的离线回归检查；对应测试位于 `tests/test_runtime_differential_lab.py`
+- `references/experience-fixtures/wasm-engine-oracle-matrix.json` 固定一个 WASM 立即数与引擎 oracle 的正反例，防止把自解密成功误当成引擎语义匹配
+- 新增检查只覆盖固定样本与声明的观察面，不代替新鲜 live replay 或业务 oracle
+
+### 3. 扩展官方自测与发布校验
+
+官方任务套件继续覆盖捕获样本、回放比较器、跨 realm 观察、时间/整数语义和交付结论等边界；静态校验默认不执行候选脚本。完整行为前向验证仍要求新鲜 runner 与独立 reviewer，静态 PASS 不代表线上接受或反衰减证明。
 
 ## 核心定位
 

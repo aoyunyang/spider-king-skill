@@ -29,6 +29,7 @@ Trust the wire, not the page text.
 - chrome-devtools `list_network_requests` shows only document/css/js while the DOM later fills, so the operator assumes the packed script is a local data blob
 - HTTP GET/POST of a similarly named REST path returns 200 with a constant filler value while the list arrives on a WebSocket or other sibling channel
 - ajax exposes `beforeSend` or an IIFE wrapper while the captured body still equals the visible fields
+- a challenged document later returns HTTP `200` with an empty, tiny, or shell body that lacks the live semantic marker
 
 ## Working method
 
@@ -71,6 +72,17 @@ Saved source proves capture-time client code, not today's server contract.
 - treating a chrome-devtools HTTP-only resource log as proof there is no WebSocket list
 - JSON-parsing or summing the first short WebSocket text frame instead of classifying prefix versus business JSON
 - treating an empty `beforeSend` hook as proof a hidden token exists
+- treating HTTP `200` after a cookie or challenge bootstrap as success when the body is empty, tiny, or missing the live semantic marker
+- treating a cache HIT `200` as the live query when origin/destination/date do not match the request
+
+## Empty or tiny 200 is still a decoy
+
+HTTP `200` is not a business oracle.
+
+Pair every challenged-document or bootstrap replay with a semantic check: expected identity string, schema node, minimum body size, or a proved state transition. An empty array, blank HTML, or challenge shell after a `412`/`202` cookie mint is a decoy. Status plus a non-empty token is not acceptance.
+A cache HIT can also return schema-shaped JSON for the wrong route, date, or resource. That is still a decoy. Accept only the body that matches the requested identity.
+
+Negative control: the same URL without the derived cookie or with a broken cookie must not satisfy that semantic check.
 
 ## Delivery rule
 

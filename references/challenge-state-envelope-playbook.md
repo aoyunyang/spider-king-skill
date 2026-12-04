@@ -13,6 +13,8 @@ Use this playbook when entry HTML and challenge JavaScript seed environment-boun
 - [Page-bound submit tokens](#page-bound-submit-tokens)
 - [Answer-accept versus complete latch](#answer-accept-versus-complete-latch)
 - [Issued-challenge consumption and dual rate fields](#issued-challenge-consumption-and-dual-rate-fields)
+- [Verify-fail cursor rollback](#verify-fail-cursor-rollback)
+- [Leftover async workers poison the issued round](#leftover-async-workers-poison-the-issued-round)
 - [Dual gate note](#dual-gate-note)
 - [Common traps](#common-traps)
 - [Delivery guidance](#delivery-guidance)
@@ -30,6 +32,9 @@ Route here when one or more of these symptoms appear:
 - a business preflight or token endpoint returns the same encoded family as the later business endpoint
 - decrypting one field is not enough because another field still needs current state bytes, storage state, or challenge output
 - a business JSON API returns HTTP `200` with the expected schema, but every row is the same filler/sentinel that the unsigned or negative-control request also returns
+- persistent page telemetry still runs after a document is allowed
+- a challenge endpoint returns HTTP `200` whose body is redirect, upgrade, or block rather than business data
+- one document `200` while a sibling config or API still challenges
 
 ## API-body challenge HTML variant
 
@@ -57,6 +62,12 @@ Do not begin with deep reverse of an unrelated short signer only because it writ
 Challenge output is protocol state, not decoration.
 A response-side refresh tuple is part of that protocol state, not a generic error payload.
 When one target reuses the same envelope family across URL, body, response, and cookie, separate packet framing from inner crypto and prove both.
+
+Persistent telemetry, challenge compute, and the origin business retry are different channels.
+A telemetry POST that refreshes a cookie is not the challenge solver.
+Challenge-endpoint HTTP `200` is not pass: the body selects redirect-and-retry, upgrade, recoverable fail, or hard block.
+Page title that says the client is blocked is not that classification.
+One document `200` does not prove a sibling resource is allowed.
 
 ## Challenge primary key and round binding
 
@@ -141,6 +152,10 @@ HTTP `200` with schema-valid JSON and constant filler values matching the unsign
 - Verify whether an empty string field is still written into the pre-cipher object. Omitting the key is not the same as sending `""`.
 - Verify whether ciphertext or packet length shifted by one field or cipher block; that often diagnoses a field-set mismatch, not a wrong cipher.
 - Verify whether schema-valid JSON is still the unsigned filler sentinel. Constant values across every row are punish, not transport success.
+- Verify whether a later telemetry or tag POST is a persistent sidecar rather than the challenge interface.
+- Verify whether challenge-endpoint `200` body selects redirect, upgrade, or block before calling it a pass.
+- Verify whether a sibling config or API still challenges after one document `200`.
+- Verify whether same-named challenge ids, cookies, and client-id headers stay distinct across hops.
 
 ## Page-bound submit tokens
 
@@ -191,12 +206,39 @@ Rules:
 
 1. Freeze one issued round and consume it. An unused fetch is not a free refresh.
 2. Confidence filters (weak contrast, low margin, OCR doubt) that skip submission on a session you will keep using are session poison, not accuracy hygiene.
-3. If confidence is too low to submit, abandon the session. Do not leave the artifact unused and then paginate.
+3. If confidence is too low to submit, abandon the session. Do not leave the artifact unused and then paginate. Empty, punctuation-only, or whitespace decode is the same miss: do not POST it.
 4. The same field name (`rate`, `score`, `percent`, `message`) can mean two things: on accept, a **cumulative session floor**; on reject, **this-answer closeness**. Prove the split with one unused-issue control and one wrong-answer control.
 5. Verifier accept plus a cumulative below the page-stated floor (commonly 90% or 95%) is not a business grant. The next list/detail call 403s or returns punish HTML. That is a session-gate, not proof the coordinate algorithm is wrong.
 6. Sequential pages may each require a freshly consumed challenge on the **current** chain. Identical page values across sessions do not authorize jumping to page N.
 
 Negative control: issue twice, submit once correctly. If the accept body shows a simple fraction such as `1/2` or `2/3` and the next business page fails, unused issuance is on the pass-rate counter. Contrast with: submit a known-wrong answer, then a correct answer on a newly issued round; if the next page still passes, wrong-answer retry is legal and skip-to-refresh is not.
+
+## Verify-fail cursor rollback
+
+Some verifiers reject with a semantic fail (`state=0`, `verify_failed`, or equivalent) and roll the UI or page cursor back to a known restart page.
+
+Rules:
+
+1. Freeze the restart-page contract separately from later challenged pages. The restart page may accept an empty answer while later pages require a freshly consumed challenge.
+2. After a semantic verify fail, reset with that restart-page contract. Do not keep POSTing the failed page index.
+3. Extra GET/init of the issued image after the current round is live rotates or poisons that round. Consume the current artifact or abandon the chain.
+4. Checkpoint accepted page values only after a negative control proves they are session-stable. Session-stable values may be resumed after rollback; they do not authorize jumping to page N on a fresh jar.
+5. Stops when the fail is only this-round closeness and the cursor stays on the same page, or when values are proved session-volatile.
+
+Negative control: submit a known-wrong answer on page N, then immediately POST page N again. If the next success is only possible after the restart-page contract, the cursor rolled back.
+
+## Leftover async workers poison the issued round
+
+When the issue/consume pair is bound to a uuid and the page uses async workers or loops to mint the answer:
+
+1. Freeze one issued tuple and consume it once. A second consume of the same uuid is not a retry.
+1b. An issued verifier sess or round token may be one-shot. A second verify on that same token is round poison, not a bad signer; restart the whole issue chain.
+2. Do not start the next page's issue while previous workers can still `postMessage`.
+3. A prefix-valid or locally correct answer can still 403 if it rides a new page index onto an old uuid, or an old answer onto a new uuid.
+4. Collector delivery is serial: issue, solve, consume, then the next page. Parallel workers belong only inside the local solver, not across HTTP rounds.
+5. Stops when consume is idempotent or the answer is not bound to a one-shot issued id.
+
+Negative control: issue round B while round A's worker is still live, then POST B's fields with A's answer (or A's page index). Prefix-valid bytes can still 403.
 
 ## Dual gate note
 
@@ -208,6 +250,13 @@ App signer gates and challenge verifier gates can be independent:
 
 Also split verifier gateway accept, server grant presence, and business-oracle pass. Gateway accept alone is not delivery.
 
+Keep four problems separate when a device-check or interstitial is in play:
+
+1. transport and declared identity
+2. persistent telemetry
+3. challenge compute
+4. business-oracle retry of the original resource
+
 Record gates separately in handoff notes. See `references/verifier-replay-playbook.md` layered acceptance.
 
 ## Common traps
@@ -217,9 +266,19 @@ Record gates separately in handoff notes. See `references/verifier-replay-playbo
 - calling HTTP `200` business success while punish/challenge headers or punishment HTML remain
 - calling HTTP `200` plus schema-valid JSON a grant while every row is the unsigned filler sentinel
 - treating an application-level challenge subcode as a generic failure and hunting a new endpoint before retrying the same route with refreshed state
+- calling challenge POST `200` or a new cookie the business grant without replaying the original request
+- treating persistent telemetry as the challenge interface
+- ignoring redirect, upgrade, or block in a challenge-endpoint body because the status was `200`
+- treating one document `200` as site-wide admission while a sibling resource still challenges
+- classifying hard-block from page title instead of the protocol branch
+- merging same-named challenge ids across hops into the session cookie
+- reminting a new session per calendar item to dodge a first-hit challenge, then treating the extra challenges as burst or IP death
 - submitting a previous document's page id, seq, or callback token and calling the resulting `200` empty body a grant
 - calling check-API answer-accept a completed challenge while a sibling `finish` / `done` / `complete` flag stays false because the document was never GETed on that jar
 - fetching a new challenge image or token and skipping verify because confidence was low, then treating the later 403 as an algorithm miss
+- POSTing empty or punctuation decode on an issued round, then treating the semantic fail as a missing signer
+- continuing at the failed page index after a verify-fail that rolled the cursor back to the restart page
+- issuing the next page while previous POW workers can still post, then treating the 403 as a bad hash
 - reading reject closeness and accept cumulative through one `rate` field as if they were the same metric
 - hashing a previously saved HTML constant of the same length after a later document GET has rotated the live token
 - submitting a named local wrapper whose preimage includes `Date.now()` or PRNG bytes the server never received
@@ -247,11 +306,15 @@ When the route itself returns a machine refresh contract, the staged path may be
 
 `business request -> parse refresh tuple -> local refresh helper -> retry same request -> local response decode if needed`
 
+A new session's first business hit of a family may be that refresh contract even after bootstrap mint. Challenge POST `200` and new cookies are gateway accept, not the business grant. Replay the original business request on the updated jar. Later same-session hits in that family may skip the challenge. Reminting per item re-opens the first-hit and is not a way to dodge burst.
+
 ## Minimal handoff notes
 
 Report these items explicitly:
 
+- which channel is telemetry, which is challenge compute, and which is the business retry
 - which challenge output becomes protocol state
+- whether challenge-endpoint `200` selected redirect, upgrade, or block
 - which response-side refresh tuple, if any, must be consumed before retrying the same route
 - which bootstrap config fields or normalized constants drive keys, ivs, checksums, or minted cookie structure
 - which cookie, storage item, token, or header is derived from that state
@@ -262,4 +325,6 @@ Report these items explicitly:
 - which submit tokens are document-bound versus session-reusable
 - whether check/submit splits answer-accept from complete, and whether a document GET is required for the complete flag
 - whether an issued challenge must be consumed, whether unused issuance poisons a session pass-rate, and whether accept-rate versus reject-rate are different metrics
+- whether a semantic verify-fail rolls the cursor back to a restart-page contract, and whether accepted page values are session-stable enough to checkpoint
+- whether leftover async workers can consume or mix a live issued uuid
 - which fixed checkpoints prove local reconstruction is correct

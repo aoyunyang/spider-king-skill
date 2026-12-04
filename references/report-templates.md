@@ -27,6 +27,8 @@ Reports are redacted by default.
 
 ## Phase delta report
 
+Fill only fields the declared shape's gate needs. Do not complete unrelated sections.
+
 ```markdown
 Phase Delta
 - New evidence:

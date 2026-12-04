@@ -97,6 +97,12 @@ explain failure even when the final body hash is identical.
 
 ### Minimal patch unit
 
+For an API input tape rather than an HTTP transcript, use
+`references/runtime-differential-proof-playbook.md`. Strict replay compares
+typed arguments, operation and declared origin/realm coverage; a sticky failure
+and full-consumption check are required. Counts or LCS are diagnostic metrics,
+and input parity does not imply output parity.
+
 `first_divergence` is the earliest proven difference between browser truth and local output.
 Patch only the smallest causal unit that explains it: one value, one function shell, one returned object contract, or one inseparable serializer step.
 

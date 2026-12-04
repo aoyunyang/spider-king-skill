@@ -26,6 +26,7 @@ after the outer boundary is proven insufficient.
 - [Nondeterministic feed alignment](#nondeterministic-feed-alignment)
 - [Pool controls](#pool-controls)
 - [Verification gates](#verification-gates)
+- [Version-cached extracted params](#version-cached-extracted-params)
 - [Collect-then-patch rebuild](#collect-then-patch-rebuild)
 - [Nested standard-ISA / memory-image](#nested-standard-isa-memory-image)
 - [Formal backend bakeoff](#formal-backend-bakeoff)
@@ -317,6 +318,17 @@ Pass every applicable gate:
 10. final collector works without a live browser or page context
 
 
+## Version-cached extracted params
+
+When a VM only yields a named cipher plus versioned key, offset, or plaintext-template material:
+
+1. hash the current script or bytecode
+2. extract those params once with a bounded local probe
+3. cache them as snapshot-driven inputs
+4. rebuild later rounds in Python from the cache plus live timestamps or nonces
+
+The cache is not a pure algorithm. A new script hash is a new extraction, not a reason to keep the probe as collector runtime.
+
 ## Collect-then-patch rebuild
 
 Use this when a host helper emits a structurally valid artifact whose environment, call-stack, or session blocks still betray the local host.
@@ -371,6 +383,7 @@ Record `formalBackend`, rejected backends, and the acceptance layer that decided
 - pool/profile mint-shaped offline while live gate stays rejected after morph/state-chain/companions are complete (switch writer family before more entropy)
 - embedding captured artifacts in source without provenance or expiry controls
 - calling snapshot-driven generation fully algorithmic
+- keeping a Node or VM executor in the collector after key, offset, and plaintext templates are already cached by script hash
 - treating compile success, token shape, or helper load as live acceptance
 - scaling concurrency before one fresh no-pool replay is stable
 

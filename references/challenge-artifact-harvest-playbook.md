@@ -136,6 +136,7 @@ If the same field also has a short offline signer candidate, route writer select
 - keeping the challenge runtime as a hidden dependency after the artifact shape is already understood
 - dumping a megabyte WASM/WAT file into the working transcript or treating it as collector runtime
 - rebuilding AES/GCM because the export is named encrypt while its I/O is already wire-shaped
+- treating every `src` as a challenge script; take executable scripts from `<script src>` only, leave image and pixel GETs as GETs, and keep required inline bootstrap in the HTML passed to the runtime. A pixel or image GET can still `Set-Cookie` a gate cookie; do not drop that GET before leave-one-out
 
 ## Delivery guidance
 

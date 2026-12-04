@@ -34,8 +34,38 @@ If the entry, script URL, version, call chain, session bootstrap, transport wrap
 5. Do not add Node, jsdom, iv8, Playwright, Selenium, CDP, or page-context execution to the final dependency path.
 6. Final request glue must expose a PyCharm right-click runnable Python entrypoint with no required CLI arguments. Command-line wrappers are optional verification tools, not the delivery interface.
 7. Keep target-specific vectors under the task workspace or `references/examples/`; they illustrate the method but do not define Spider ownership.
+8. Do not let the HTTP method choose the preimage. When the traced signer hashes body bytes, an empty body is still that input, including its salt or join; do not drop the join because the body is empty.
+9. When the signature covers the query, freeze the exact preimage the trace hashed, excluding the signature parameter itself. Match the sent query byte for byte only when that trace hashed the sent escaped query. A decoded, reordered, or canonical form is a different preimage; prove it before using it, and do not retune the digest to hide the difference.
+10. Count entropy draws at the call, including a draw whose result a later branch overwrites. A fixed trace passes only when that recorded budget is consumed exactly; leftover draws and an exhausted trace both fail.
+11. When a selected digest byte comes from a skip-scan, do not replace the scan with a fixed index. Direct indexing diverges when the byte at the start index equals the skip sentinel; compare the scan result before changing the digest.
 
 ## Verification Gates
+
+### Numeric, encoding and time boundaries
+
+When the traced path uses them, preserve these semantics explicitly:
+
+- JS bitwise operations use ToInt32/uint32; finite numbers truncate toward zero,
+  NaN/infinities/undefined become zero in that conversion, shifts mask their
+  count to five bits, and unsigned right shift differs from signed right shift.
+  This is not permission to map an unobserved or unsupported input to zero.
+- Keep full numeric inputs until the observed low/high-word split. Preserve an
+  observed approximate multiplier rather than replacing it with an exact power
+  of two; prove where addition truncates rather than masking every operation.
+- Follow actual byte order, fixed group size, partial-group handling and length
+  framing. An out-of-range JS array read may become zero through bitwise
+  conversion without a preexisting padded array. Test empty and boundary sizes.
+- Verify CRLF normalization, UTF-16 code-unit operations, UTF-8 and surrogate
+  handling separately. ASCII agreement does not prove TextEncoder equivalence.
+- Preserve rounding order: floor(origin + end) - floor(origin + start) need not
+  equal floor(end - start). Wall clock, monotonic clock and scheduler are distinct.
+
+Use original-engine vectors as the oracle where available, plus malformed or
+mutated evidence controls. A Python self-roundtrip is insufficient. When a port
+still uses captured leaves or observed instruction positions, keep that scope
+explicit via `references/runtime-differential-proof-playbook.md`.
+
+### Required checks
 
 All relevant checks must pass:
 
@@ -57,6 +87,7 @@ All relevant checks must pass:
 | Primitive passes but full output fails | Compare first divergent field | Do not live replay |
 | Shape is valid but server rejects | Check session, cookies, UA, timing, and transport admission | Do not add a browser fallback |
 | JS lifecycle proves necessary | Record the failed Python proof | Escalate one rung to a narrow helper, not browser automation |
+| Empty-body, skip-sentinel, query-preimage, or entropy-budget mismatch | Apply the empty-body, skip-scan, query-preimage, and entropy-budget rules and name the first divergent byte | Do not retune the digest or the trace |
 
 ## Example Fixtures
 

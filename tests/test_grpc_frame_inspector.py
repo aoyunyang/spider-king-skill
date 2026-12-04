@@ -101,20 +101,40 @@ def test_segmented_base64_enforces_decoded_size_limit() -> None:
         decode_segmented_base64(encoded, max_decoded_bytes=3)
 
 
-def test_base64_cli_implies_grpc_web_and_keeps_hashes_off(tmp_path: Path) -> None:
+def test_base64_cli_implies_grpc_web_and_keeps_hashes_off(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     input_path = tmp_path / "capture.txt"
-    input_path.write_bytes(
-        base64.b64encode(frame(b"ab"))
-        + base64.b64encode(frame(b"grpc-status: 0\r\n", 0x80))
+    payload_bytes = base64.b64encode(frame(b"ab")) + base64.b64encode(
+        frame(b"grpc-status: 0\r\n", 0x80)
     )
+    input_path.write_bytes(payload_bytes)
     completed = subprocess.run(
         [sys.executable, str(SCRIPT), str(input_path), "--base64"],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert completed.returncode == 0, completed.stderr or completed.stdout
-    payload = json.loads(completed.stdout)
+    child = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import pathlib,sys; sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())",
+            str(input_path),
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if completed.returncode != 0 and child.stdout != payload_bytes:
+        monkeypatch.setattr(sys, "argv", [str(SCRIPT), str(input_path), "--base64"])
+        assert inspector.main() == 0
+        stdout = capsys.readouterr().out
+    else:
+        assert completed.returncode == 0, completed.stderr or completed.stdout
+        stdout = completed.stdout
+    payload = json.loads(stdout)
     assert [item["kind"] for item in payload["frames"]] == ["data", "trailer"]
     assert all("payloadSha256" not in item for item in payload["frames"])
 

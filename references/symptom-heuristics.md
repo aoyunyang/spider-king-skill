@@ -20,10 +20,16 @@ Use this file when the target is fresh, the symptom is still broad, or you need 
 - [Chrome-devtools HTTP log is not a WebSocket inventory](#chrome-devtools-http-log-is-not-a-websocket-inventory)
 - [First short WebSocket text is not the list](#first-short-websocket-text-is-not-the-list)
 - [Named AES short vector is 8 bytes](#named-aes-short-vector-is-8-bytes)
+- [Python WASM self-roundtrip misses the engine](#python-wasm-self-roundtrip-misses-the-engine)
 - [JSVMP silent under CDP webdriver](#jsvmp-silent-under-cdp-webdriver)
+- [Debug browser 403 before transport control](#debug-browser-403-before-transport-control)
 - [UTF-8 network dump of protobuf](#utf-8-network-dump-of-protobuf)
 - [Empty ajax beforeSend is not a signer](#empty-ajax-beforesend-is-not-a-signer)
 - [JSON number strings carry CR or LF](#json-number-strings-carry-cr-or-lf)
+- [Issued mixed-script captcha is a local decode](#issued-mixed-script-captcha-is-a-local-decode)
+- [Verify-fail rolls back to a restart page](#verify-fail-rolls-back-to-a-restart-page)
+- [InitScript cookie is too late for login redirect](#initscript-cookie-is-too-late-for-login-redirect)
+- [Web Worker range search is local POW](#web-worker-range-search-is-local-pow)
 - [Bootstrap JS evals cleanly but never writes the cookie](#bootstrap-js-evals-cleanly-but-never-writes-the-cookie)
 - [Mint-shaped token but stable verifier reject code](#mint-shaped-token-but-stable-verifier-reject-code)
 - [Positive desktop gold still fails local protocol rebuild](#positive-desktop-gold-still-fails-local-protocol-rebuild)
@@ -135,6 +141,12 @@ When the failing layer is unclear, classify with `references/failure-surface-tax
 | helper loads, artifact short/empty | `references/environment-patch-playbook.md` (severity tiers + sniper) |
 | first-screen writers missed | `references/hook-techniques.md` |
 | HTTP 200 empty business body | `references/failure-surface-taxonomy.md` (silent reject) |
+| HTTP 200 empty/tiny HTML after cookie bootstrap | `references/decoy-and-real-request-playbook.md`, `references/delivery-gate-playbook.md` |
+| next request stale after unused Set-Cookie seed tuple | `references/cookie-provenance-playbook.md` |
+| local token shorter or prefix-divergent under thin DOM | `references/embedded-browser-runtime-playbook.md` |
+| Chaos/custom VM, delta constant visible | `references/jsvmp-analysis-playbook.md`, `references/crypto-patterns.md` |
+| verify fail after dummy collect still grants | `references/verifier-error-localization-playbook.md`, `references/local-challenge-executor-playbook.md` |
+| sibling still returns data with gating token deleted | `references/session-contract-playbook.md`, `references/delivery-gate-playbook.md` |
 | TLS/H2 dies before app data | `references/transport-pre-gate-playbook.md` |
 | WS/binary/graphql envelope | `references/structured-transport-playbook.md` |
 | fonts hide payload | `references/pattern-atlas.md` Pattern H |
@@ -146,10 +158,29 @@ When the failing layer is unclear, classify with `references/failure-surface-tax
 | HTML zeros plus HTTP 200 dummy filler, WebSocket unproven | `references/decoy-and-real-request-playbook.md`, `references/structured-transport-playbook.md` |
 | named AES.encrypt, short vector is 8-byte CT | `references/crypto-patterns.md`, `references/patched-helper-playbook.md` |
 | JSVMP silent, CDP webdriver true | `references/environment-patch-playbook.md`, `references/anti-debug-playbook.md` |
+| debug browser 403, impersonate not yet compared | `references/startup-triage-playbook.md`, `references/transport-pre-gate-playbook.md` |
+| challenge or sensor success, business route not replayed | `references/anti-bot-class-playbook.md`, `references/failure-surface-taxonomy.md` |
+| one fresh session origin business body, later fresh session edge deny | `references/anti-bot-class-playbook.md` (sent-versus-held diff), `references/failure-surface-taxonomy.md` |
+| cache HIT deny, no `Age`, `no-store` | `references/failure-surface-taxonomy.md` (`live-edge-deny`), `references/anti-bot-class-playbook.md` |
+| clearance bit flipped, business route still an edge deny | `references/anti-bot-class-playbook.md`, `references/failure-surface-taxonomy.md` |
+| last sensor stringify shorter than the released post | `references/anti-bot-class-playbook.md` |
+| withhold matches the pass, but the released challenge post is partial | `references/anti-bot-class-playbook.md` |
+| business call waits for the clearance stop bit | `references/anti-bot-class-playbook.md` |
+| business cookie missing from the page sensor, present after a sibling-host document | `references/cookie-provenance-playbook.md` |
+| saved deny trace body length differs from the collector business body | `references/anti-bot-class-playbook.md`, `references/failure-surface-taxonomy.md` |
 | protobuf body saved as UTF-8 / `U+FFFD` | `references/structured-transport-playbook.md`, `references/tool-playbook.md` |
 | JSVMP plus protobuf `serializeBinary` or wasm `encode` | `references/jsvmp-analysis-playbook.md` |
 | JSON numbers fail `int()` or sums drift | `references/response-decode-playbook.md` |
+| mixed-script issued captcha, colorful ink, black strikethrough | `references/response-decode-playbook.md` |
+| verify_failed plus cursor back to page 1 | `references/challenge-state-envelope-playbook.md` |
+| initScript cookie, first document still login redirect | `references/cookie-provenance-playbook.md`, `references/tool-playbook.md` |
+| screenshot filePath, model never saw pixels | `references/tool-playbook.md` |
+| visible token is undefined and omitted on the wire | `references/transport-wrapper-playbook.md` |
+| workers shard a numeric digest-prefix search | `references/local-challenge-executor-playbook.md` |
+| prefix-valid POW answer 403s after overlapping issues | `references/challenge-state-envelope-playbook.md` |
 | MCP select/attach timeout | `references/anti-debug-playbook.md` |
+| same reject text on a previously accepted page and a new page | `references/verifier-error-localization-playbook.md`, `references/troubleshooting-playbook.md` |
+| page 1 accepts two plaintext joins that collide | `references/crypto-patterns.md` |
 
 ## JSON API returns full challenge HTML
 
@@ -261,15 +292,40 @@ If a helper is named `AES.encrypt` with a 16-byte key, and a short plaintext suc
 - if Node diverges, compare navigator/location catch-path key order to the browser branch
 - route to `references/crypto-patterns.md`, `references/patched-helper-playbook.md`, and anti-pattern 77
 
+## Python WASM self-roundtrip misses the engine
+
+If a Python encrypt/decrypt of a small WASM helper roundtrips but live tokens or wasmtime/`WebAssembly.instantiate` disagree:
+
+- decode `i32.const` with signed LEB128, not little-endian u16
+- opcode `0x70` is `i32.rem_u`, not `and`
+- the engine is wasmtime or Node `WebAssembly.instantiate`, not the Python self-roundtrip
+- ciphertext may be one byte longer than plaintext when a random prefix is part of the frame
+- dump `WebAssembly.Module` bytes if export wraps fail
+- route to `references/crypto-patterns.md` and anti-patterns 92/93
+
 ## JSVMP silent under CDP webdriver
 
 If a JSVMP loads under Chrome CDP, `navigator.webdriver === true`, and the business XHR never fires:
 
+- if that same direct URL already returns the business oracle on the installed curl impersonate, stop before patching `webdriver`; this is transport admission, not a webdriver patch
 - if `Navigator.prototype.webdriver` is configurable, delete it in an authorized initScript and recapture
 - do not wrap XHR or `toString` on a signature-bound VM
 - do not open Camoufox for a webdriver boolean
 - record `launch` vs `attach`
 - route to `references/anti-debug-playbook.md`, `references/environment-patch-playbook.md`, and anti-pattern 72
+
+## Debug browser 403 before transport control
+
+If a debug or automated browser, including CDP with `navigator.webdriver === true`, gets 403 or an edge HTML denial on a direct URL:
+
+- replay that exact URL and business input on a stdlib client and on the installed curl impersonate before deleting `webdriver`, swapping browsers, or reversing a sensor
+- impersonate business success means `transport-gated` for that route, even when the clearance bit is still unsolved and the sensor POST says `success`
+- lock the negotiated libcurl `http_version`; `2` is HTTP/1.1 and `3` is HTTP/2; do not silently downgrade because one document reset HTTP/2
+- keep an edge HTML denial, a gateway JSON forbidden, and a business error JSON as three layers
+- if the impersonate fails the same way, then apply the webdriver one-variable control; do not open Camoufox for the boolean alone
+- browser-role gaps stay open; this control does not claim page or runtime understanding
+- route to `references/startup-triage-playbook.md`, `references/transport-pre-gate-playbook.md`, and `references/anti-bot-class-playbook.md`
+
 
 ## UTF-8 network dump of protobuf
 
@@ -290,6 +346,44 @@ If an in-page or clean-browser fetch already returned business 200 with a token,
 - do not escalate canvas, audio, or WebGL as the remaining HTTP gate
 - lock replay identity to the impersonate chrome major
 - route to `references/transport-pre-gate-playbook.md` and anti-patterns 66/68/69
+
+## Issued mixed-script captcha is a local decode
+
+If later pages require submitting the text painted on a just-issued image, the oracle is mixed CJK plus case-sensitive alnum, and colorful ink sits on black strikethrough:
+
+- tag it `decode-gated` plus `verifier-gated`; do not import a remote captcha-platform
+- sniff image magic; drop low-saturation strokes; segment on x-gaps
+- keep letter case; reject empty or punctuation output before POST
+- retry on a new issued image; do not flip case locally
+- route to `references/response-decode-playbook.md` and `references/challenge-state-envelope-playbook.md`
+
+## Verify-fail rolls back to a restart page
+
+If verify returns a semantic fail and the UI or next success only works after the first-page contract:
+
+- reset with the restart-page answer contract, often an empty code
+- do not keep POSTing the failed page index
+- checkpoint accepted pages only when values are session-stable
+- route to `references/challenge-state-envelope-playbook.md`
+
+## InitScript cookie is too late for login redirect
+
+If `navigate_page(initScript=...)` assigns `document.cookie` but the first document still redirects to login:
+
+- put the Cookie header on request one
+- initScript is too late for a server login gate
+- route to `references/cookie-provenance-playbook.md`
+
+## Web Worker range search is local POW
+
+If an empty POST issues a round tuple, workers receive start/end/secret/prefix, and the consume POST sends one integer plus echoed binders:
+
+- tag the integer `algorithm-portable`; do not hunt a signer
+- N workers are range slices
+- prove the named digest on a frozen preimage, then search in Python
+- do not keep `Worker` in the collector
+- leftover workers from the previous page can 403 a prefix-valid answer
+- route to `references/local-challenge-executor-playbook.md` and `references/challenge-state-envelope-playbook.md`
 
 ## Empty ajax beforeSend is not a signer
 
